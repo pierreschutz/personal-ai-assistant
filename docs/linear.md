@@ -208,6 +208,6 @@ python3 -m pytest tests/test_linear_api.py plugins/personal-life-management/scri
   plugins/personal-life-management/hooks/test_task_file_pointer.py
 ```
 
-## Not published yet
+## See it on a page
 
-- The boards that show a project's progress.
+The [task board](task-board.md) shows tickets and projects on one page, with a demo.

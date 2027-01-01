@@ -8,8 +8,9 @@ replace it. Prices change, so there are none here.
 | [Claude Code](#claude-code) | Yes |
 | [Git and GitHub](#git-and-github) | Git, yes. Any git remote will do |
 | [Linear](#linear) | Only for tickets |
-| [macOS](#macos) | Only for automatic handoffs |
-| [BigQuery](#bigquery-on-google-cloud), [boards](#boards-on-claudeai), [MCP gateway](#mcp-gateway) | No. Their code is not published yet |
+| [macOS](#macos) | Only for automatic handoffs and the task board's list of sessions |
+| [Boards on claude.ai](#boards-on-claudeai) | Only for the [task board](task-board.md). Its demo runs without an account |
+| [BigQuery](#bigquery-on-google-cloud), [MCP gateway](#mcp-gateway) | No. Their code is not published yet |
 
 ## Claude Code
 
@@ -54,7 +55,7 @@ Not published yet.
 
 ## Boards on claude.ai
 
-Not published yet.
+The [task board](task-board.md) is here. The others are not published yet.
 
 - **What they do:** each board is a web page about one topic, such as tasks or health.
 - **Why these:** they read live data through the connections Claude already has, and there's nothing to host.

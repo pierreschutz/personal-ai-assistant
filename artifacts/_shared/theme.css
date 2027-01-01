@@ -1,0 +1,93 @@
+/* Shared look for Bob's claude.ai boards: color tokens (light and dark), type, and the page frame
+   (sticky header with title and Reload, tabs, notice, buttons, tiles, pills, tables, markdown, skeleton, search).
+   Each board links it before its own <style>, which adds board-only tokens (series colors, project types,
+   areas) and layout. Usage and publishing: docs/task-board.md. */
+:root{
+  --bg:#f2f4f3; --surface:#ffffff; --sunk:#e7ebe9; --fg:#17201d; --muted:#5b6964; --line:#d3dbd7;
+  --accent:#0f6b66; --ok:#2a7a46; --warn:#9a5b00; --bad:#b3362c;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1413; --surface:#171d1c; --sunk:#131817; --fg:#e2e9e6; --muted:#93a39d; --line:#2a3432;
+  --accent:#5fc7bd; --ok:#6fcf8f; --warn:#e8b25a; --bad:#ff8a7f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1413; --surface:#171d1c; --sunk:#131817; --fg:#e2e9e6; --muted:#93a39d; --line:#2a3432;
+  --accent:#5fc7bd; --ok:#6fcf8f; --warn:#e8b25a; --bad:#ff8a7f; color-scheme:dark}
+
+/* base */
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* frame: <header class="top"><div class="wrap"><h1>…</h1> <span class="loaded"> <button class="btn">Reload</button> <nav class="tabs">…</nav></div></header> <main class="wrap"> */
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{padding-block:12px 0;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+header.top .wrap:not(:has(.tabs)){padding-bottom:12px}
+h1{font-size:1.1rem;font-weight:700;margin:0;letter-spacing:-.01em}
+.loaded{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.tabs{flex-basis:100%;display:flex;gap:2px;overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:8px 14px;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;white-space:nowrap}
+.tabs button small{font-variant-numeric:tabular-nums;font-weight:400}
+.tabs button[aria-current="page"]{color:var(--fg);border-bottom-color:var(--accent)}
+main.wrap{padding-block:16px 48px;display:grid;gap:20px}
+.tabsel{display:none;flex-basis:100%;margin-bottom:10px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+@media (max-width:520px){.tabs:has(~.tabsel){display:none}.tabsel{display:block}}
+
+/* side panel (frame.mjs createPanel): <aside class="panel"><div class="panel-head">Back title Close</div><div class="panel-body md"></div></aside> */
+.panel{position:fixed;top:env(safe-area-inset-top,0px);right:0;bottom:0;width:min(560px,100vw);z-index:20;background:var(--surface);border-left:1px solid var(--line);box-shadow:-4px 0 16px rgba(0,0,0,.15);display:flex;flex-direction:column}
+.panel[hidden]{display:none}
+.panel-head{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--sunk)}
+.panel-title{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel-body{flex:1;overflow:auto;border:0;border-radius:0}
+.panel-body hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+h2 small,h3 small{font-weight:400;color:var(--muted);font-size:.78rem;font-variant-numeric:tabular-nums}
+
+/* controls */
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:1px 9px;font-size:.75rem;color:var(--fg);white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:default}
+a.btn{color:var(--accent);border-color:var(--accent)}
+a.btn:hover{text-decoration:none;background:var(--sunk)}
+.search{box-sizing:border-box;font-size:.95rem;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+.search:focus{border-color:var(--accent);outline:none}
+.pill{font-size:.72rem;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:currentColor}
+.pill.warn{color:var(--warn);border-color:currentColor}
+.pill.bad{color:var(--bad);border-color:currentColor}
+.pill.live{color:var(--surface);background:var(--ok);border-color:var(--ok)}
+
+/* notices: <div class="notice" style="--c:var(--warn)"><span>…</span><span class="detail">…</span><button>…</button></div> */
+.notice{border:1px solid var(--line);border-left:3px solid var(--c,var(--muted));background:var(--surface);padding:9px 12px;border-radius:4px;font-size:.88rem;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.notice .detail{color:var(--muted);font-size:.8rem}
+.notice button{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;padding:2px 10px}
+.empty{font-size:.85rem;color:var(--muted);padding:2px 0}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:6px;align-content:start;min-width:0}
+.tile.wide{grid-column:1/-1}
+.tile h3{margin:0;font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.big{font-size:1.9rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.asof{font-size:.72rem;color:var(--muted)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--k,var(--accent));vertical-align:-1px}
+
+/* tables and markdown */
+.scroll{overflow-x:auto;max-width:100%}
+table.t{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
+table.t th,table.t td{text-align:right;padding:5px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{color:var(--muted);font-weight:500;font-size:.76rem}
+.md{font-size:.86rem;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 14px;min-width:0}
+.md code{font-family:var(--mono);font-size:.78rem;background:var(--sunk);padding:0 4px;border-radius:3px}
+.md table.t th,.md table.t td{white-space:normal;text-align:left;vertical-align:top}
+
+/* loading skeleton: <div class="skel"><i></i><i></i></div> */
+.skel{display:grid;gap:8px}
+.skel i{display:block;height:44px;border-radius:6px;background:linear-gradient(90deg,var(--sunk),var(--surface),var(--sunk));background-size:200% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel i{animation:none}}

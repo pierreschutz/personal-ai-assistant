@@ -1,0 +1,1201 @@
+<title>Task Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+/* Layout: sticky header with view tabs and source freshness; one column of sections (Dashboard, Projects by Type, Project page, Sessions, Tickets, Goals); rows wrap on phones */
+:root{--build:#4b4fb8; --obligation:#9a5b00; --trip:#1f6f8b; --upkeep:#3d7a5a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--build:#a3a6ff; --obligation:#e8b25a; --trip:#6cc4e0; --upkeep:#7fcf9f}}
+:root[data-theme="dark"]{--build:#a3a6ff; --obligation:#e8b25a; --trip:#6cc4e0; --upkeep:#7fcf9f}
+.mail{display:flex;gap:6px}
+.fresh{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.75rem;color:var(--muted)}
+.fresh b{font-weight:500;color:var(--fg)}
+.fresh .bad b{color:var(--bad)}
+section.sec{display:grid;gap:8px;min-width:0}
+section.sec>h2,.sec-h{margin:0;font-size:.95rem;font-weight:600;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;text-wrap:balance}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:6px;display:grid;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 12px;border-bottom:1px solid var(--line);min-width:0}
+.list>.row:last-child{border-bottom:0}
+.row .title{flex:1;min-width:14ch;overflow-wrap:anywhere}
+.group{padding:4px 12px;background:var(--sunk);border-bottom:1px solid var(--line);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.group.bad{color:var(--bad)}
+.row .detail{font-size:.8rem;overflow-wrap:anywhere}
+.id{font-family:var(--mono);font-size:.78rem;white-space:nowrap}
+.label{font-size:.75rem;color:var(--muted)}
+.sid{font:.75rem var(--mono);color:var(--muted);background:none;border:0;padding:0;min-width:8ch;text-align:left;cursor:pointer}
+.sid:hover{color:var(--fg);text-decoration:underline}
+.when{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.type{font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--tc,var(--muted))}
+.t-Build{--tc:var(--build)} .t-Obligation{--tc:var(--obligation)} .t-Trip{--tc:var(--trip)} .t-Upkeep{--tc:var(--upkeep)}
+.proj{font-size:.72rem;font-weight:500;padding:1px 8px;border-radius:3px;background:var(--sunk);color:var(--fg);white-space:nowrap;max-width:24ch;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;gap:6px;margin-left:auto;align-items:center}
+.budget{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.slots{display:flex;gap:3px}
+.slot{width:26px;height:12px;border-radius:2px;background:var(--sunk);border:1px solid var(--line)}
+.slot.on{background:var(--build);border-color:var(--build)}
+.slot.over{background:var(--bad);border-color:var(--bad)}
+.budget b{font-variant-numeric:tabular-nums;font-size:1rem}
+.prow{display:grid;gap:5px;padding:10px 12px;border-bottom:1px solid var(--line);min-width:0}
+.list>.prow:last-child{border-bottom:0}
+.prow .head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.prow .name{font-weight:600;font-size:.95rem}
+.donewhen{font-size:.85rem;color:var(--fg);overflow-wrap:anywhere;max-width:80ch}
+.donewhen::before{content:"Done when ";color:var(--muted);font-size:.75rem;letter-spacing:.03em}
+.donewhen.goal::before{content:"Goal ";}
+.ms{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.72rem;padding:1px 8px;border-radius:3px;border:1px solid var(--line);background:var(--sunk);font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
+.chip.next{border-color:var(--accent);color:var(--accent);background:transparent}
+.chip.done{color:var(--muted);text-decoration:line-through}
+details>summary{cursor:pointer}
+details.inactive>summary h2{display:inline}
+.pv-head{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:grid;gap:8px}
+.pv-head h2{margin:0;font-size:1.2rem;font-weight:700;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.msblock{display:grid;gap:6px}
+.msblock h3{margin:0;font-size:.88rem;font-weight:600;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.tk{display:grid;gap:4px;padding:8px 12px 8px 9px;border-bottom:1px solid var(--line);border-left:3px solid transparent;min-width:0}
+.tk.st-done{background:color-mix(in srgb,var(--ok) 9%,var(--surface));border-left-color:var(--ok)}
+.tk.st-done>.head>.pill.ok{color:var(--surface);background:var(--ok);border-color:var(--ok)}
+.tk.st-started{border-left-color:var(--warn)}
+.tk.st-canceled{opacity:.6}
+.list>.tk:last-child{border-bottom:0}
+.tk .head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.sub{display:grid;gap:3px;padding-left:12px;border-left:2px solid var(--line);margin-left:4px}
+.sub .row{padding:3px 0;border:0;font-size:.82rem}
+.excerpt{display:block;font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.md p{margin:.3em 0} .md ul{margin:.3em 0;padding-left:1.2em}
+.md .tbl{overflow-x:auto;margin:.4em 0}
+.md table{border-collapse:collapse;font-size:.8rem;width:100%}
+.md th,.md td{overflow-wrap:break-word;border-bottom:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.md th{color:var(--muted);font-weight:500}
+.back{font-size:.85rem;justify-self:start}
+.search{width:100%}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.tally{display:flex;flex-wrap:wrap;gap:6px}
+.chip.cut{border-style:dashed;color:var(--warn);background:transparent}
+.trk{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:8px 12px;align-items:center;padding:10px 12px}
+.trk .mon{font-size:.85rem;white-space:nowrap}
+@media (max-width:480px){.trk{grid-template-columns:auto 1fr} .trk .when{grid-column:1/-1;white-space:normal}}
+.split{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--sunk);border:1px solid var(--line)}
+.split>i{display:block;height:100%}
+.split .b{background:var(--accent)} .split .l{background:var(--ok)}
+.key{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:baseline}
+.key.b{background:var(--accent)} .key.l{background:var(--ok)}
+details.past{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+details.past>summary{padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+details.past>summary b{font-weight:600}
+details.past[open]>summary{border-bottom:1px solid var(--line)}
+details.past .list{border:0;border-radius:0 0 6px 6px}
+.tkbar{display:grid;gap:8px}
+.tkbar-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.seg{display:inline-flex;gap:4px;align-items:center}
+#pboard{display:grid;gap:20px;padding-bottom:48px;min-width:0}
+#pboard[hidden]{display:none}
+main:has(+ #pboard:not([hidden])){padding-bottom:20px}
+.seg .label{margin-right:4px}
+.btn.on{background:var(--fg);color:var(--surface);border-color:var(--fg)}
+.lbfilter{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.lbbtn{font-size:.74rem;padding:1px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.lbbtn small{color:var(--muted);font-variant-numeric:tabular-nums}
+.lbbtn.k{border-style:dashed}
+.lbbtn.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.lbbtn.on small{color:inherit;opacity:.8}
+.lbs{display:inline-flex;flex-wrap:wrap;gap:4px}
+.lbfilter.grouped{flex-direction:column;align-items:flex-start;gap:4px}
+.lbrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.lbrow>.label{min-width:4.5em;font-size:.7rem}
+.lb{font-size:.68rem;padding:0 6px;border-radius:3px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.lb.k{background:transparent;border:1px solid var(--line)}
+.lb.k-Bug{color:var(--bad);border-color:currentColor}
+.lb.k-Feature{color:var(--accent);border-color:currentColor}
+details.tkg{display:grid;gap:0}
+details.tkg>summary{padding:6px 2px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:.9rem}
+details.tkg>summary b{font-weight:600}
+details.tkg>summary::-webkit-details-marker{display:none}
+details.tkg>summary::before{content:"▸";color:var(--muted);font-size:.75rem;width:1ch}
+details.tkg[open]>summary::before{content:"▾"}
+details.tkg[open]>summary{padding-bottom:6px}
+@media (max-width:640px){.fresh{margin-left:0}.acts{margin-left:0}}
+</style>
+
+<header class="top"><div class="wrap">
+  <h1>Task board</h1>
+  <span class="mail"><a class="btn" href="bob-resume://inbox" target="_blank" rel="noopener" title="New session: Review my inbox (needs Bob Resume on this Mac)">Review emails</a><button type="button" class="btn" data-copy="sc &quot;Review my inbox&quot;" title="sc &quot;Review my inbox&quot;">Copy</button></span>
+  <div class="fresh" id="fresh"></div>
+  <nav class="tabs" id="tabs" aria-label="Views"></nav>
+</div></header>
+<main class="wrap" id="main">
+  <div class="notice">Loading Linear projects and the session snapshot…</div>
+</main>
+<div id="pboard" class="wrap" hidden></div>
+
+<script type="module">
+import {
+  doneWhen, projectType, points, budget, milestoneProgress,
+  projectFlags, groupSessions, healthStatus, snapshotStale, sessionLabel, nextUp,
+  journalPathSections, projectKey,
+  ticketMatches, ticketIdQuery, dueInfo, ticketGroups, labelCounts, labelMatches, labelGroups, missingGroups, ticketSummary, priorityValue, isKindLabel,
+  boardView, parseGoalsDoc, goalStatus, goalTally, goalFiles, goalDeadlines, trackRatio,
+} from "./logic.mjs";
+import {esc} from "./html.mjs";
+import {createConnectors, errText as connErrText, DENIALS, payloadOf, parseKey, isNotFound, isRateLimit, retryIn} from "./connectors.mjs";
+import {createVault, renderMarkdown, inlineMarkdown} from "./vault.mjs";
+import {ymd, fmtAgo, fmtWeekday} from "./format.mjs";
+import {createTabs, createPanel} from "./frame.mjs";
+import {createRegistry, createHost, MODULES, localRegistry, boardLink, registryNotice} from "./project-boards.mjs";
+
+// The personal claude.ai GitHub connector's display name. Unconfirmed: change here only.
+const GITHUB_SERVER = "github";
+const LINEAR = "Linear";
+const VAULT_REPO = "private-docs", VAULT_TTL = 300000;
+const BOARDS_FILE = "projects/boards.json";
+const GH_OWNER = "alexmoreau", STATE_REPO = "personal-board-state", STATE_FILE = "sessions.json";
+// PR search covers these code repos only (the vault repo is never searched).
+const CODE_REPOS = ["personal-ai-assistant", "trip-app"];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TEAM = "Personal", LINEAR_ORG = "alexmoreau", TZ = "America/Los_Angeles";
+const SEARCH_MS = 350, SNAP_MS = 120000, LINEAR_MS = 900000, GH_GAP_MS = 2000, CONC = 3, MAX_COMMENT_TICKETS = 30;
+const ISSUE_FIELDS = ["id","title","url","status","statusType","projectMilestone","completedAt","updatedAt","dueDate","project","projectId","labels","priority"];
+const PROJECT_FIELDS = ["id","uuid","name","description","url","status","labels","targetDate","startedAt","startDate"];
+const CLOSED = new Set(["completed","canceled","duplicate"]);
+const TYPES = ["Build","Obligation","Trip","Upkeep"];
+
+const S = {
+  mcp: undefined, tab: "dashboard", projId: null,
+  projects: undefined, updates: undefined, team: undefined, pdata: {}, extra: {},
+  active: undefined, labelGroups: new Map(), tq: "", search: {q: "", list: null, err: null, seq: 0},
+  snap: undefined, err: {}, fresh: {}, pv: {}, inactiveOpen: false, linearLoading: false,
+  goals: undefined, goalsOpen: new Set(),
+  tk: loadTkPrefs(), pbv: loadBoardViews(), hl: {},
+};
+// Tickets tab view choices (group by, label filter, collapsed groups): per-browser convenience only.
+function loadTkPrefs() {
+  const d = {by: "project", labels: [], closed: new Set()};
+  try {
+    const v = JSON.parse(localStorage.getItem("pb.tickets") || "null");
+    if (v) return {by: ["project","status","due","label"].includes(v.by) ? v.by : "project", labels: Array.isArray(v.labels) ? v.labels : [], closed: new Set(Array.isArray(v.closed) ? v.closed : [])};
+  } catch {}
+  return d;
+}
+function saveTkPrefs() {
+  try { localStorage.setItem("pb.tickets", JSON.stringify({by: S.tk.by, labels: S.tk.labels, closed: [...S.tk.closed]})); } catch {}
+}
+
+// Which view each in-page project board page shows, {"<project id>": "board" | "tickets"}: per-browser convenience only.
+function loadBoardViews() {
+  try {
+    const v = JSON.parse(localStorage.getItem("pb.view") || "null");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  } catch { return {}; }
+}
+function saveBoardView(id, view) {
+  S.pbv = {...S.pbv, [id]: view};
+  try { localStorage.setItem("pb.view", JSON.stringify(S.pbv)); } catch {}
+}
+
+// ---------- helpers ----------
+function ptOffset(d) {
+  const n = new Intl.DateTimeFormat("en-US",{timeZone:TZ,timeZoneName:"shortOffset"}).formatToParts(d).find(p => p.type === "timeZoneName").value;
+  const m = n.match(/GMT([+-])(\d+)(?::(\d+))?/); if (!m) return "+00:00";
+  return `${m[1]}${m[2].padStart(2,"0")}:${(m[3]||"00").padStart(2,"0")}`;
+}
+function mondayStart() {
+  const t = ymd(Date.now()), d = new Date(t + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return new Date(`${d.toISOString().slice(0,10)}T00:00:00${ptOffset(new Date())}`);
+}
+const issueUrl = id => `https://linear.app/${LINEAR_ORG}/issue/${encodeURIComponent(id)}`;
+const clean = s => (s || "").replace(/<[^>]+>/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*\*/g, "").trim();
+const TRUNC = /…\s*\(truncated, use `get_project` for full description\)\s*$/;
+
+// Connector error copy (shared); this board keeps showing the last data it loaded.
+const errText = (server, e) => connErrText(server, e, "Showing the last data loaded.");
+// Connectors and vault reader (artifacts/_shared): set once claude.use("mcp") resolves. Every call goes through
+// C.call: first-call gate across Linear and GitHub, one retry of a retryable error, consent watch.
+let C = null, V = null, R = null;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const call = (server, tool, input, opts) => C ? C.call(server, tool, input, opts) : Promise.reject({code: "server_not_connected", server});
+
+// One Linear read (retry and gate live in the shared call).
+async function lin(tool, input, key, refresh) {
+  return parseKey(await call(LINEAR, tool, input, {refresh}), key);
+}
+async function pages(tool, input, key, refresh, max = 4) {
+  const all = []; let cursor;
+  for (let i = 0; i < max; i++) {
+    const p = await lin(tool, cursor ? {...input, cursor} : input, key, refresh) || {};
+    all.push(...(p[key] || []));
+    if (!p.hasNextPage || !p.cursor) break;
+    cursor = p.cursor;
+  }
+  return all;
+}
+async function pool(items, fn) {
+  const q = [...items];
+  await Promise.all(Array.from({length: CONC}, async () => { for (let x; (x = q.shift());) await fn(x); }));
+}
+
+// ---------- model ----------
+function shapeProject(p) {
+  const labels = p.labels || [];
+  const desc = (p.description || "").replace(TRUNC, "");
+  const type = projectType(labels);
+  return {...p, labels, type, size: labels.includes("Big") ? "Big" : labels.includes("Small") ? "Small" : null,
+    truncated: TRUNC.test(p.description || ""), done: clean(doneWhen(desc)), goalOnly: !/\*\*Deliverable:\*\*/.test(desc)};
+}
+function issueMap() {
+  const m = new Map();
+  for (const i of S.team || []) m.set(i.id, i);
+  for (const i of S.active || []) m.set(i.id, i);
+  for (const d of Object.values(S.pdata)) for (const i of d.issues || []) m.set(i.id, i);
+  for (const v of Object.values(S.pv)) for (const i of v.issues || []) m.set(i.id, i);
+  for (const [id, i] of Object.entries(S.extra)) if (i && i.title && !m.has(id)) m.set(id, i);
+  return m;
+}
+const sessions = () => S.snap?.sessions || [];
+const stale = () => !!S.snap && snapshotStale(S.snap.generated_at, Date.now());
+const ticketsOf = r => r.tickets?.length ? r.tickets : r.ticket ? [r.ticket] : [];
+const projectOfTicket = (id, im) => im.get(id)?.project || null;
+
+function flagsOf(p) {
+  const d = S.pdata[p.uuid];
+  if (!d?.issues || S.updates === undefined) return null;
+  const ids = new Set(d.issues.map(i => i.id));
+  const sess = sessions().filter(r => ticketsOf(r).some(t => ids.has(t)));
+  const upd = S.updates ? S.updates.get(p.uuid) || null : null;
+  const r = projectFlags({type:p.type, targetDate:p.targetDate, startedAt:p.startedAt, startDate:p.startDate}, d.issues, sess, upd, Date.now());
+  if (!S.updates) r.flags = r.flags.filter(f => f !== "stale_update");
+  return {...r, upd};
+}
+function flagText(f, p, upd) {
+  if (f === "quiet") return "Nothing moved in 7 days";
+  if (f === "past_target") return `Past target ${p.targetDate}`;
+  if (f === "stale_update") return upd ? `Status update ${Math.floor((Date.now() - Date.parse(upd.createdAt)) / 864e5)} days old` : "No status update in 30+ days";
+  return f;
+}
+const msInput = ms => (ms || []).map(m => ({id:m.id, name:m.name, sortOrder:m.sortOrder ?? 0}));
+const issueInput = list => (list || []).map(i => ({stateType:i.statusType, milestoneId:i.projectMilestone?.id || null}));
+
+// ---------- Linear loading ----------
+async function step(key, tool, fn) {
+  try { await fn(); S.err[key] = null; S.fresh[key] = Date.now(); }
+  catch (e) { S.err[key] = {server:LINEAR, tool, error:e}; }
+  render();
+}
+async function loadLinear(refresh = false) {
+  if (!S.mcp || S.linearLoading) return;
+  S.linearLoading = true; render();
+  await Promise.all([
+    step("projects", "list_projects", async () => {
+      const all = await pages("list_projects", {team:TEAM, limit:50, fields:PROJECT_FIELDS}, "projects", refresh);
+      S.projects = all.filter(p => ["started","paused","planned"].includes(p.status?.type)).map(shapeProject);
+      render();
+      await loadProjectDetails(refresh);
+    }),
+    step("updates", "get_status_updates", async () => {
+      const list = await pages("get_status_updates", {type:"project", createdAt:"-P120D", orderBy:"createdAt", limit:250}, "statusUpdates", refresh, 2);
+      const m = new Map();
+      for (const u of list) { const k = u.project?.id; if (k && (!m.has(k) || m.get(k).createdAt < u.createdAt)) m.set(k, u); }
+      S.updates = m;
+    }),
+    step("active", "list_issues", async () => {
+      const [started, todo] = await Promise.all(["started","unstarted"].map(state =>
+        pages("list_issues", {team:TEAM, state, limit:250, fields:ISSUE_FIELDS}, "issues", refresh)));
+      S.active = [...started, ...todo];
+    }),
+    // Label groups. A failure keeps the chips ungrouped, as before; no error banner.
+    (async () => {
+      try { S.labelGroups = labelGroups(await lin("list_issue_labels", {team:TEAM, includeGroups:true, limit:250}, "labels", refresh)); }
+      catch { S.labelGroups = new Map(); }
+    })(),
+    step("team", "list_issues", async () => {
+      S.team = await pages("list_issues", {team:TEAM, updatedAt:"-P90D", limit:250, fields:ISSUE_FIELDS}, "issues", refresh);
+    }),
+  ]);
+  if (S.err.updates && S.updates === undefined) S.updates = null;
+  S.linearLoading = false;
+  resolveSessionTickets();
+  render();
+}
+async function loadProjectDetails(refresh) {
+  const active = (S.projects || []).filter(p => p.status?.type === "started");
+  await pool(active, async p => {
+    const d = S.pdata[p.uuid] ||= {};
+    try {
+      const [issues, ms, full] = await Promise.all([
+        pages("list_issues", {project:p.uuid, limit:250, fields:ISSUE_FIELDS}, "issues", refresh),
+        lin("list_milestones", {project:p.uuid}, "milestones", refresh),
+        p.truncated ? lin("get_project", {query:p.id}, "name", refresh) : null,
+      ]);
+      d.issues = issues; d.ms = ms?.milestones || []; d.err = null;
+      if (full?.description) Object.assign(p, shapeProject({...p, description: full.description}), {truncated:false});
+    } catch (e) { d.err = e; }
+    render();
+  });
+}
+async function resolveSessionTickets() {
+  if (!S.mcp || S.team === undefined) return;
+  const im = issueMap(), want = new Set();
+  for (const r of sessions()) for (const t of ticketsOf(r)) if (!im.has(t) && !(t in S.extra)) want.add(t);
+  const list = [...want].slice(0, 25);
+  for (const t of list) S.extra[t] = null;
+  await pool(list, async id => {
+    try { const p = payloadOf(await call(LINEAR, "get_issue", {id, fields:ISSUE_FIELDS})); S.extra[id] = p && p.title ? p : {}; }
+    catch { S.extra[id] = {}; }
+  });
+  render();
+}
+
+// ---------- session snapshot (GitHub) ----------
+function decodeB64(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0))); }
+function parseSnap(raw) {
+  let v = payloadOf(raw) ?? raw;
+  const blocks = Array.isArray(raw?.content) ? raw.content : null;
+  if (blocks) {
+    const t = blocks.map(b => b?.resource?.text ?? b?.text).find(x => typeof x === "string" && x.trim().startsWith("{"));
+    if (t) v = t;
+  }
+  if (v && typeof v === "object" && typeof v.content === "string" && v.encoding === "base64") v = decodeB64(v.content);
+  if (v && typeof v === "object" && typeof v.text === "string") v = v.text;
+  if (typeof v === "string") { try { v = JSON.parse(v); } catch { return null; } }
+  return v && Array.isArray(v.sessions) ? v : null;
+}
+let stopSnapshot = null;
+// Starts the snapshot watch, or starts it again: a watch refused for consent doesn't recover on its own.
+function watchSnapshot() {
+  stopSnapshot?.();
+  stopSnapshot = S.mcp.watchTool(GITHUB_SERVER, "get_file_contents", {owner:GH_OWNER, repo:STATE_REPO, path:STATE_FILE}, ev => {
+    if (ev.type === "data") {
+      const v = parseSnap(ev.result);
+      if (v) { S.snap = v; S.err.snap = null; S.fresh.snap = ev.result.cache ? ev.result.cache.storedAt : Date.now(); resolveSessionTickets(); }
+      else { S.err.snap = {server:GITHUB_SERVER, error:{code:"tool_error", message:`${STATE_FILE} has an unexpected shape`}}; if (S.snap === undefined) S.snap = null; }
+    } else {
+      S.err.snap = {server:GITHUB_SERVER, tool:"get_file_contents", error:ev.error};
+      if (DENIALS.has(ev.error.code)) C?.watchConsent(GITHUB_SERVER);
+      if (DENIALS.has(ev.error.code) || S.snap === undefined) S.snap = null;
+      // A 404 on a private repo usually means the connector is signed in as another account: say which.
+      if (/404|not found/i.test(ev.error.message || "") && S.ghLogin === undefined) {
+        S.ghLogin = null;
+        call(GITHUB_SERVER, "get_me", {}, {cache: null}).then(r => { const p = payloadOf(r); S.ghLogin = (p && (p.login || p.user?.login)) || "unknown"; render(); }).catch(() => {});
+      }
+    }
+    render();
+  }, {refetchInterval:SNAP_MS, cache:{staleTime:60000, gcTime:600000}});
+}
+
+// The project boards registry: which Linear project opens which custom board.
+const BOARDS_ARGS = {owner:GH_OWNER, repo:VAULT_REPO, path:BOARDS_FILE};
+function startRegistry() {
+  R = createRegistry({
+    local: localRegistry((...a) => fetch(...a)),
+    watch: handler => S.mcp.watchTool(GITHUB_SERVER, "get_file_contents", BOARDS_ARGS, handler,
+      {refetchInterval:300000, cache:{staleTime:60000, gcTime:3600000}}),
+    onChange: render,
+  });
+  R.start().catch(e => console.error("project boards registry", e));
+}
+// Re-read the vault's registry now (after Allow or re-consent), instead of waiting for the next watch tick.
+async function refreshBoards() {
+  if (R?.state.source !== "vault") return;
+  let ev;
+  try { ev = {type: "data", result: await call(GITHUB_SERVER, "get_file_contents", BOARDS_ARGS, {refresh: true})}; }
+  catch (error) { ev = {type: "error", error}; }
+  // Outside the connector try: a redraw bug is logged, never shown as a registry read error.
+  try { R.apply(ev); } catch (e) { console.error("project boards redraw", e); }
+}
+const boardOf = id => R?.state.boards.get(id);
+const boardsNotice = () => registryNotice(R?.state.error ?? null, GITHUB_SERVER);
+
+// ---------- in-page project boards ----------
+// The host paints into #pboard, outside <main> so the 60 s render() never replaces it. render() opens or closes it.
+const PB_FIELDS = ["id","title","status","statusType","dueDate"];
+function pbWatch(kind, input, handler) {
+  const [server, tool, args] = {
+    file: [GITHUB_SERVER, "get_file_contents", {owner:GH_OWNER, repo:VAULT_REPO, path:input.path}],
+    issues: [LINEAR, "list_issues", {project:input.project, limit:250, fields:PB_FIELDS}],
+    ticket: [LINEAR, "get_issue", {id:input.id, fields:PB_FIELDS}],
+  }[kind];
+  return S.mcp.watchTool(server, tool, args, ev => {
+    if (ev.type === "error" && DENIALS.has(ev.error?.code)) C?.watchConsent(server);
+    handler(ev);
+  }, {refetchInterval:300000, cache:{staleTime:60000, gcTime:3600000}});
+}
+const host = createHost({
+  el: document.getElementById("pboard"), modules: MODULES, watch: pbWatch,
+  vaultFile: path => vaultFile(path), onChange: () => render(), now: () => Date.now(),
+});
+let pbOpen = false;
+// The project's registry entry and the view its page shows: "board", "tickets", or null for a project with no in-page board.
+function boardState(id) {
+  const entry = id ? boardOf(id) : null;
+  return {entry, view: boardView(entry, S.pbv[id], host.error(entry)?.kind !== "module")};
+}
+function syncBoard(entry, view) {
+  document.getElementById("pboard").hidden = view !== "board";
+  pbOpen = view === "board";
+  if (pbOpen) host.open(entry); else host.close();
+}
+// After a connector is allowed: drop the open board so render() reopens it with fresh watches.
+function resetBoard() {
+  S.hl = {};   // failed headlines load again
+  if (!pbOpen) return false;
+  host.close(); pbOpen = false;
+  return true;
+}
+const focusBy = (attr, value) => [...document.querySelectorAll(`[${attr}]`)].find(el => el.getAttribute(attr) === value)?.focus();
+function viewSwitch(view) {
+  const b = (v, label) => `<button type="button" class="btn${view === v ? " on" : ""}" data-pbview="${v}" aria-pressed="${view === v}">${label}</button>`;
+  return `<div class="seg"><span class="label">View</span>${b("board", "Board")}${b("tickets", "Tickets")}</div>`;
+}
+function boardFailNotice(entry, view) {
+  const e = view === "tickets" ? host.error(entry) : null;
+  return e?.kind === "module" ? `<div class="notice" style="--c:var(--warn)"><span>This project's board couldn't be shown.</span><span class="detail">${esc(e.message)}</span></div>` : "";
+}
+// The row headline of each in-page board on the Projects list, read from its data file at most once per 5 minutes.
+// A headline belongs to the entry it was read for: another project, module or data file is no cache.
+const entryId = entry => JSON.stringify([entry.project, entry.module, entry.data]);
+const headlineOf = p => {
+  const entry = boardOf(p.id), h = S.hl[p.id];
+  return entry?.kind === "inpage" && h?.id === entryId(entry) ? h.text : null;
+};
+function loadHeadlines() {
+  if (S.tab !== "projects" || S.projId || !S.projects || !V) return;
+  for (const p of S.projects) {
+    const entry = boardOf(p.id), h = S.hl[p.id];
+    if (entry?.kind !== "inpage") continue;
+    const id = entryId(entry);
+    if (h?.id === id && Date.now() - h.at < 300000) continue;
+    const slot = S.hl[p.id] = {id, at: Date.now(), text: h?.id === id ? h.text : null};
+    host.headline(entry).then(text => {
+      const now = boardOf(p.id);
+      if (S.hl[p.id] !== slot || now?.kind !== "inpage" || entryId(now) !== id || text === slot.text) return;
+      slot.text = text;
+      render();
+    });
+  }
+}
+
+// ---------- project page loading ----------
+async function loadProjectView(id, refresh = false) {
+  if (!S.mcp) return;
+  const v = S.pv[id] ||= {err:{}, handoffs:{}, prs:null};
+  if (v.loading || (!refresh && v.at && Date.now() - v.at < 60000)) return;
+  v.loading = true; render();
+  const run = async (k, fn) => { try { await fn(); v.err[k] = null; } catch (e) { v.err[k] = {server:LINEAR, error:e}; } render(); };
+  await Promise.all([
+    run("proj", async () => {
+      const p = await lin("get_project", {query:id}, "name", refresh);
+      if (!p) throw {code:"tool_error", message:`project ${id} not found`};
+      v.proj = shapeProject(p); render();
+      v.upd = (await lin("get_status_updates", {type:"project", project:p.uuid, orderBy:"createdAt", limit:1}, "statusUpdates", refresh))?.statusUpdates?.[0] || null;
+    }),
+    run("ms", async () => { v.ms = (await lin("list_milestones", {project:id}, "milestones", refresh))?.milestones || []; }),
+    run("issues", async () => { v.issues = await pages("list_issues", {project:id, limit:250, fields:ISSUE_FIELDS}, "issues", refresh); }),
+  ]);
+  v.loading = false; v.at = Date.now(); render();
+  if (v.issues) { loadHandoffs(v, refresh); loadPrs(v); }
+}
+const SESSION_RE = /^\s*Session:\s*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i;
+async function loadHandoffs(v, refresh) {
+  const withSess = new Set(sessions().flatMap(ticketsOf));
+  const cutoff = Date.now() - 30 * 864e5;
+  const pick = v.issues.filter(i => !["canceled","duplicate"].includes(i.statusType)
+    && (withSess.has(i.id) || i.statusType === "started" || Date.parse(i.updatedAt || 0) >= cutoff))
+    .sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0)).slice(0, MAX_COMMENT_TICKETS);
+  v.handoffsPartial = pick.length < v.issues.filter(i => !["canceled","duplicate"].includes(i.statusType)).length;
+  await pool(pick, async i => {
+    try {
+      const list = await pages("list_comments", {issueId:i.id, limit:50, orderBy:"createdAt"}, "comments", refresh, 2);
+      v.handoffs[i.id] = list.map(c => {
+        const m = (c.body || "").match(SESSION_RE); if (!m) return null;
+        const rest = (c.body || "").split("\n").slice(1).map(clean).find(l => l);
+        return {session:m[1], at:c.createdAt, excerpt:!rest ? "" : rest.length > 180 ? `${rest.slice(0, 180).replace(/\s+\S*$/, "")}…` : rest};
+      }).filter(Boolean).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    } catch (e) { v.handoffs[i.id] = {err:e}; }
+    render();
+  });
+}
+const ALLOWED = new Set(CODE_REPOS.map(r => `${GH_OWNER}/${r}`.toLowerCase()));
+const allowedRepo = pr => ALLOWED.has(((pr.repository_url || "").match(/repos\/([^/]+\/[^/]+)\/?$/)?.[1] || "").toLowerCase());
+async function loadPrs(v) {
+  const ids = v.issues.filter(i => !["canceled","duplicate"].includes(i.statusType)).map(i => i.id).slice(0, 30);
+  if (!ids.length) { v.prs = []; render(); return; }
+  const found = new Map();
+  v.prErr = null;
+  for (let k = 0; k < ids.length; k += 5) {
+    if (k) await sleep(GH_GAP_MS);
+    const query = `is:pr ${CODE_REPOS.map(r => `repo:${GH_OWNER}/${r}`).join(" ")} ${ids.slice(k, k + 5).map(x => `"${x}"`).join(" OR ")}`;
+    try {
+      const p = payloadOf(await call(GITHUB_SERVER, "search_pull_requests", {query, perPage:50}));
+      for (const pr of p?.items || []) if (pr.html_url && allowedRepo(pr)) found.set(pr.html_url, pr);
+    } catch (e) { v.prErr = e; break; }
+  }
+  const want = new Set(ids);
+  v.prs = [...found.values()].map(pr => {
+    const refs = [...new Set(`${pr.title || ""} ${pr.body || ""}`.match(/(?<![\w-])PS-\d+\b/g) || [])].filter(x => want.has(x));
+    const state = pr.pull_request?.merged_at ? "merged" : pr.draft ? "draft" : pr.state || "open";
+    return {...pr, refs, kind:state};
+  }).filter(pr => pr.refs.length).sort((a, b) => Date.parse(b.updated_at || 0) - Date.parse(a.updated_at || 0));
+  render();
+}
+
+// ---------- rendering pieces ----------
+const typeTag = t => t ? `<span class="type t-${esc(t)}">${esc(t)}</span>` : `<span class="type">No type</span>`;
+const projTag = name => name ? `<span class="proj" title="${esc(name)}">${esc(name)}</span>` : "";
+const tkLink = id => `<a class="id" href="${issueUrl(id)}" target="_blank" rel="noopener">${esc(id)}</a>`;
+const LIVE = {busy:["working","ok"], waiting:["needs you","warn"], idle:["idle",""]};
+function statePill(r) {
+  if (r.state === "open") {
+    if (stale()) return `<span class="pill warn" title="The snapshot is over 30 minutes old">last seen live</span>`;
+    const s = LIVE[r.status] || ["open","ok"];
+    return `<span class="pill ${r.status === "busy" ? "live" : s[1]}">${s[0]}</span>`;
+  }
+  if (r.state === "handoff") return `<span class="pill ok">handoff done</span>`;
+  if (r.state === "skipped") return `<span class="pill" title="${esc(r.skip_reason || "")}">handoff skipped</span>`;
+  if (r.state === "journal") return `<span class="pill" title="Nothing lasting changed: one sentence in the journal, no handoff needed">journal line</span>`;
+  if (r.auto_handoff) return `<span class="pill bad" title="${esc(r.auto_handoff.detail || "")}">auto-handoff ${esc(r.auto_handoff.outcome)}</span>`;
+  if (r.state === "interrupted") return `<span class="pill bad">interrupted</span>`;
+  if (r.handoff_stale) return `<span class="pill warn" title="Work happened after the last handoff">handoff stale</span>`;
+  return `<span class="pill warn">no handoff</span>`;
+}
+function resumeActs(id, extra = "") {
+  if (!UUID_RE.test(id || "")) return extra ? `<span class="acts">${extra}</span>` : "";
+  const cmd = `sc --resume ${id}`;
+  return `<span class="acts">${extra}<a class="btn" href="bob-resume://${esc(id)}" target="_blank" rel="noopener" title="Resume in Ghostty (needs Bob Resume on this Mac)">Open</a><button class="btn" data-copy="${esc(cmd)}" title="${esc(cmd)}">Copy</button></span>`;
+}
+// A new session on "Let's work on PS-N"; Bob Resume opens it at the repo root.
+function taskBtn(id) {
+  return S.snap?.vault?.tasks?.includes(id) ? `<button class="btn" data-vault="tasks/${esc(id)}.md">Task file</button>` : "";
+}
+function workActs(i, {task = false, closed = false, label = "Start session"} = {}) {
+  const tb = task ? taskBtn(i.id) : "";
+  if (!/^PS-\d+$/.test(i.id || "") || (!closed && CLOSED.has(i.statusType))) return tb ? `<span class="acts">${tb}</span>` : "";
+  const cmd = `sc "Let's work on ${i.id}"`;
+  return `<span class="acts">${tb}<a class="btn" href="bob-resume://work/${esc(i.id)}" target="_blank" rel="noopener" title="New session: Let's work on ${esc(i.id)} (needs Bob Resume on this Mac)">${esc(label)}</a><button class="btn" data-copy="${esc(cmd)}" title="${esc(cmd)}">Copy</button></span>`;
+}
+// A new session on "Let's work on the <name> Linear project"; the handler only accepts plain project names.
+function projectActs(p) {
+  if (!p?.name) return "";
+  const cmd = `sc "Let's work on the ${p.name.replace(/["$`\\]/g, "\\$&")} Linear project"`;
+  return `<a class="btn" href="bob-resume://project/${esc(encodeURIComponent(p.name))}" target="_blank" rel="noopener" title="New session: Let's work on the ${esc(p.name)} Linear project (needs Bob Resume on this Mac)">Start session</a><button class="btn" data-copy="${esc(cmd)}" title="${esc(cmd)}">Copy</button>`;
+}
+// Private rows carry no journal paths, so they never get the button.
+function handoffBtn(r) {
+  return !r.private && r.journal?.length ? `<button class="btn" data-handoff="${esc(r.id)}">Handoff</button>` : "";
+}
+// The session ID's first 8 characters, as in the live view and journal file names; a click copies it in full.
+function sidBtn(id) {
+  return UUID_RE.test(id || "") ? `<button type="button" class="sid" data-copy="${esc(id)}" title="Copy the session ID: ${esc(id)}">${esc(id.slice(0, 8))}</button>` : "";
+}
+// Session titles render only through sessionLabel (private rows never show a title).
+function sessRow(r, im, {showTickets = true, showId = false} = {}) {
+  const label = sessionLabel(r, im);
+  const tks = r.private ? [] : ticketsOf(r);
+  const proj = tks.length ? projectOfTicket(tks[0], im) : null;
+  const when = r.state === "open" && stale() ? `last seen ${fmtAgo(S.snap.generated_at)}` : fmtAgo(r.last_activity || r.handoff_at || r.started_at);
+  return `<div class="row">${statePill(r)}
+    ${showTickets && tks.length > 1 ? tks.slice(1).map(tkLink).join(" ") : ""}
+    <span class="title">${tks.length ? `<a href="${issueUrl(tks[0])}" target="_blank" rel="noopener">${esc(label)}</a>` : esc(label)}</span>
+    ${showTickets ? projTag(proj) : ""}
+    ${showId ? sidBtn(r.id) : ""}<span class="when">${esc(when)}</span>${resumeActs(r.id, handoffBtn(r))}</div>`;
+}
+// The runner's capture of a closed session failed: the row, the runner's reason and the retry command.
+function autoRow(r, im) {
+  const cmd = `python3 scripts/bob_runner.py retry handoff-${r.id}`;
+  const retry = UUID_RE.test(r.id || "") ? `<button class="btn" data-copy="${esc(cmd)}" title="${esc(cmd)}">Copy retry</button>` : "";
+  return sessRow(r, im).replace(/<\/div>$/, `<span class="detail bad">${esc(r.auto_handoff.detail || "no detail")}</span>${retry}</div>`);
+}
+function autoNotice() {
+  const n = sessions().filter(r => r.auto_handoff).length;
+  return n ? `<div class="notice" style="--c:var(--bad)"><span>Auto-handoff failed for ${n} session${n > 1 ? "s" : ""}: no handoff was written. See Needs attention on the dashboard.</span></div>` : "";
+}
+function healthNotice() {
+  const h = healthStatus(S.snap), out = [];
+  if (h.state === "stopped") out.push(`<div class="notice" style="--c:var(--bad)"><span>The Mac's health check stopped ${esc(fmtAgo(S.snap.health.checked_at))}, so a break would go unnoticed. Run scripts/health-check/install.sh.</span></div>`);
+  if (h.problems.length) out.push(`<div class="notice" style="--c:var(--bad)">${h.problems.map(p => `<span><b>${esc(p.title)}</b> broke ${esc(fmtAgo(p.since))}</span><span class="detail">${esc(p.detail)}</span>`).join("")}</div>`);
+  return out.join("");
+}
+function snapNotice() {
+  if (S.mcp === false) return "";
+  const e = S.err.snap;
+  if (e && !S.snap) {
+    const btn = DENIALS.has(e.error?.code) ? `<button data-approve="${GITHUB_SERVER}">Allow ${esc(GITHUB_SERVER)}</button>` : "";
+    return `<div class="notice" style="--c:var(--bad)"><span>Session snapshot unavailable — GitHub connector not reachable.</span><span class="detail">${esc(errText(GITHUB_SERVER, e.error))}</span>${S.ghLogin ? `<span class="detail">The ${esc(GITHUB_SERVER)} connector is signed in as <b>${esc(S.ghLogin)}</b>; ${esc(GH_OWNER)}/${esc(STATE_REPO)} must be readable by that account.</span>` : ""}${btn}</div>`;
+  }
+  const out = [];
+  if (e && S.snap) out.push(`<div class="notice" style="--c:var(--warn)"><span>The session snapshot couldn't refresh. Showing the copy from ${esc(fmtAgo(S.snap.generated_at))}.</span><span class="detail">${esc(errText(GITHUB_SERVER, e.error))}</span></div>`);
+  if (stale()) out.push(`<div class="notice" style="--c:var(--warn)"><span>Session snapshot is stale: last pushed ${esc(fmtAgo(S.snap.generated_at))}${S.snap.host ? ` from ${esc(S.snap.host)}` : ""}. The Mac may be asleep or the sync job stopped, so open sessions show as last seen live.</span></div>`);
+  return out.join("");
+}
+function linearNotices() {
+  if (S.mcp === false) return `<div class="notice" style="--c:var(--bad)">Live data needs this page open in claude.ai with the Linear and GitHub connectors allowed.</div>`;
+  const seen = new Set(), out = [];
+  for (const k of ["projects","updates","team","active"]) {
+    const e = S.err[k]; if (!e) continue;
+    const t = errText(LINEAR, e.error); if (seen.has(t)) continue; seen.add(t);
+    const btn = DENIALS.has(e.error?.code) ? `<button data-approve="${LINEAR}">Allow ${LINEAR}</button>` : "";
+    out.push(`<div class="notice" style="--c:${DENIALS.has(e.error?.code) ? "var(--bad)" : "var(--warn)"}"><span>${esc(t)}</span>${btn}</div>`);
+  }
+  return out.join("");
+}
+const loadingNote = what => `<div class="empty">Loading ${what}…</div>`;
+
+// ---------- views ----------
+function dashboard(im) {
+  const g = groupSessions(sessions());
+  const active = (S.projects || []).filter(p => p.status?.type === "started");
+  const stuck = active.map(p => ({p, f: flagsOf(p)})).filter(x => x.f && x.f.flags.length);
+  const today = ymd(Date.now());
+  const overdue = (S.team || []).filter(i => i.dueDate && i.dueDate < today && !CLOSED.has(i.statusType))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const closed = [...g.interrupted, ...g.no_handoff];
+  const autoFailed = closed.filter(r => r.auto_handoff), risky = closed.filter(r => !r.auto_handoff);
+  const nAttn = stuck.length + overdue.length + autoFailed.length + risky.length;
+  const attnBody = [
+    stuck.length ? `<div class="group">Stuck projects</div>` + stuck.map(({p, f}) => `<div class="row"><a href="#project.${esc(p.id)}" data-proj="${esc(p.id)}" class="title">${esc(p.name)}</a>${typeTag(p.type)}${f.flags.map(x => `<span class="pill warn">${esc(flagText(x, p, f.upd))}</span>`).join("")}</div>`).join("") : "",
+    overdue.length ? `<div class="group">Overdue tickets</div>` + overdue.map(i => `<div class="row">${tkLink(i.id)}<span class="title">${esc(i.title)}</span>${lbRow(i)}${projTag(i.project)}<span class="pill bad">due ${esc(i.dueDate)}</span>${workActs(i, {task: true})}</div>`).join("") : "",
+    autoFailed.length ? `<div class="group bad">Auto-handoff failed</div>` + autoFailed.map(r => autoRow(r, im)).join("") : "",
+    risky.length ? `<div class="group">Closed without a handoff · last 7 days</div>` + risky.map(r => sessRow(r, im)).join("") : "",
+  ].join("");
+  const loadingAttn = S.projects === undefined || S.team === undefined || S.snap === undefined;
+  const attn = `<section class="sec"><h2>Needs attention <small>${nAttn}${loadingAttn ? " · loading…" : ""}</small></h2>
+    ${nAttn ? `<div class="list">${attnBody}</div>` : `<div class="empty">${loadingAttn ? "Checking projects, tickets and sessions…" : "Nothing stuck, overdue or left without a handoff."}</div>`}</section>`;
+
+  const open = g.open;
+  const activeSec = `<section class="sec"><h2>Active now <small>${S.snap ? `${open.length} open · snapshot ${esc(fmtAgo(S.snap.generated_at))}` : S.snap === undefined && !S.err.snap ? "loading…" : "no snapshot"}</small> <a class="btn" href="bob-resume://live" target="_blank" rel="noopener" title="History, status and a message box for every open session (this Mac only)">Live view</a></h2>
+    ${open.length ? `<div class="list">${open.map(r => sessRow(r, im)).join("")}</div>` : S.snap ? `<div class="empty">No Claude sessions open on the Mac.</div>` : ""}</section>`;
+
+  const busy = open.filter(r => !r.private).flatMap(ticketsOf);
+  const loaded = active.filter(p => S.pdata[p.uuid]?.issues);
+  const picks = nextUp(loaded.map(p => ({id:p.uuid, type:p.type, milestones:msInput(S.pdata[p.uuid].ms),
+    issues:S.pdata[p.uuid].issues.map(i => ({id:i.id, stateType:i.statusType, status:i.status, milestoneId:i.projectMilestone?.id || null, dueDate:i.dueDate, updatedAt:i.updatedAt}))})), busy);
+  const nextRow = x => {
+    const p = active.find(q => q.uuid === x.projectId), d = S.pdata[x.projectId];
+    const i = d.issues.find(t => t.id === x.issueId), m = x.milestoneId && d.ms.find(q => q.id === x.milestoneId);
+    return `<div class="row">${tkLink(i.id)}<span class="title">${esc(i.title)}</span>${lbRow(i)}
+      ${i.statusType === "started" ? `<span class="pill warn">${esc(i.status)}</span>` : ""}
+      ${m ? `<span class="chip">${esc(m.name)}</span>` : ""}
+      <a class="proj" href="#project.${esc(p.id)}" data-proj="${esc(p.id)}" title="${esc(p.name)}">${esc(p.name)}</a>
+      ${i.dueDate ? `<span class="when ${i.dueDate < today ? "bad" : ""}">due ${esc(i.dueDate)}</span>` : ""}${workActs(i)}</div>`;
+  };
+  const nextLoading = S.projects === undefined || loaded.length < active.filter(p => !S.pdata[p.uuid]?.err).length;
+  const nextSec = `<section class="sec"><h2>Next up <small>${picks.length} from ${active.length} In Progress projects${nextLoading ? " · loading…" : ""}</small></h2>
+    ${picks.length ? `<div class="list">${picks.map(nextRow).join("")}</div>` : nextLoading ? "" : `<div class="empty">No open Todo or In Progress tickets in the In Progress projects.</div>`}</section>`;
+
+  const since = mondayStart();
+  const done = (S.team || []).filter(i => i.statusType === "completed" && i.completedAt && new Date(i.completedAt) >= since)
+    .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
+  const doneSec = `<section class="sec"><h2>Done this week <small>${S.team ? `${done.length} since Mon ${esc(ymd(since.getTime()).slice(5))}` : "loading…"}</small></h2>
+    ${done.length ? `<div class="list">${done.map(i => `<div class="row">${tkLink(i.id)}<span class="title">${esc(i.title)}</span>${lbRow(i)}${projTag(i.project)}<span class="when">${esc(fmtWeekday(i.completedAt))}</span></div>`).join("")}</div>` : S.team ? `<div class="empty">No tickets closed since Monday.</div>` : ""}</section>`;
+  return attn + activeSec + nextSec + goalDeadlineSec(today, im) + doneSec + trackTile();
+}
+
+// Dated deadlines from this quarter's goals file, from 7 days back to 21 days ahead.
+const DL_BACK = 7, DL_AHEAD = 21;
+function goalDeadlineSec(today, im) {
+  if (S.mcp === false) return "";
+  const G = S.goals, n = G?.files?.quarter, d = n && G.docs?.[n];
+  const head = (small) => `<section class="sec"><h2>Goal deadlines <small>${small}</small>${d && !d.err && !d.sensitive ? " " + goalsLink(n) : ""}</h2>`;
+  if (!G || G.loading) return head("loading…") + `</section>`;
+  if (G.err) return head("") + `<div class="notice" style="--c:var(--bad)">${esc(errText(GITHUB_SERVER, G.err))}</div></section>`;
+  if (!d || d.err || d.sensitive) return head("") + `<div class="empty">No goals file for this quarter: <code>plan-period</code> writes one.</div></section>`;
+  const list = goalDeadlines(d, n).filter(x => { const k = dueInfo(x.date, today).days; return k >= -DL_BACK && k <= DL_AHEAD; });
+  const row = x => {
+    const di = dueInfo(x.date, today), tks = x.tickets.map(id => ({id, i: im.get(id)}));
+    const done = tks.length && tks.every(t => t.i?.statusType === "completed");
+    const pill = done ? `<span class="pill ok">done</span>`
+      : di.days < 0 ? `<span class="pill warn" title="The goals file doesn't record whether this happened">passed ${esc(di.date)}</span>` : "";
+    const when = di.days < 0 ? "" : `<span class="when${di.bucket === "week" ? " warn" : ""}">${esc(di.days > 7 ? di.text : `${di.text} · ${di.date}`)}</span>`;
+    return `<div class="row"><span class="title"><b>${esc(x.goal)}</b><span class="excerpt">${md(x.text)}</span></span>${tks.map(t => tkLink(t.id)).join("")}<span class="proj" title="Area">${esc(x.area)}</span>${pill}${when}</div>`;
+  };
+  return head(`${list.length} from ${esc(n.replace(/\.md$/, ""))} · last 7 days to next 3 weeks`)
+    + (list.length ? `<div class="list">${list.map(row).join("")}</div>` : `<div class="empty">No dated goal deadline in this window.</div>`) + `</section>`;
+}
+
+// Closed tickets by Track label (build / life), this month next to last month.
+function trackTile() {
+  if (!S.team) return `<section class="sec"><h2>Build vs life <small>${S.err.team ? "Linear unavailable" : "loading…"}</small></h2></section>`;
+  const r = trackRatio(S.team, Date.now());
+  const mname = k => new Date(`${k}-15T12:00:00Z`).toLocaleDateString("en-US", {month: "short", timeZone: "UTC"});
+  const line = (b, cur) => {
+    const n = b.build + b.life;
+    return `<span class="mon"><b>${mname(b.month)}</b>${cur ? " so far" : ""}</span>
+      <span class="split" role="img" aria-label="${b.build} build, ${b.life} life">${n ? `<i class="b" style="width:${100 * b.build / n}%"></i><i class="l" style="width:${100 * b.life / n}%"></i>` : ""}</span>
+      <span class="when"><span class="key b"></span>${b.build} build · <span class="key l"></span>${b.life} life${b.lifePct !== null ? ` · ${b.lifePct}% life` : ""}${b.untracked ? ` · <span class="warn" title="No build/life label: ${esc(b.untrackedIds.join(", "))}">${b.untracked} untracked</span>` : ""}</span>`;
+  };
+  return `<section class="sec"><h2>Build vs life <small>closed tickets by Track label</small></h2><div class="list trk">${line(r.this, true)}${line(r.last, false)}</div></section>`;
+}
+
+function budgetStrip(list) {
+  const b = budget(list.map(p => ({status:p.status?.name, labels:p.labels})));
+  const n = Math.max(b.cap, b.used);
+  const slots = Array.from({length:n}, (_, i) => `<span class="slot ${i < b.used ? (i >= b.cap ? "over" : "on") : ""}"></span>`).join("");
+  const builds = list.filter(p => p.status?.name === "In Progress" && points(p.labels)).map(p => `${esc(p.name)} ${points(p.labels)}`).join(" · ");
+  return `<div class="budget"><span class="label">Build budget</span><span class="slots" aria-hidden="true">${slots}</span>
+    <span><b class="${b.used > b.cap ? "bad" : ""}">${b.used}</b> <span class="label">of ${b.cap} points In Progress</span></span>
+    <span class="label">${builds || "No Build projects In Progress"}</span></div>`;
+}
+function projRow(p) {
+  const d = S.pdata[p.uuid], f = flagsOf(p);
+  let left;
+  if (p.status?.type !== "started") left = "";
+  else if (d?.err) left = `<span class="bad label">${esc(errText(LINEAR, d.err))}</span>`;
+  else if (!d?.issues) left = `<span class="label">loading milestones…</span>`;
+  else {
+    const rows = milestoneProgress(msInput(d.ms), issueInput(d.issues));
+    const real = rows.filter(r => r.name !== "No milestone");
+    if (real.length) left = `<div class="ms">${rows.map(r => `<span class="chip ${r.next ? "next" : r.done === r.total && r.total ? "done" : ""}">${esc(r.name)} · ${r.done}/${r.total}</span>`).join("")}</div>`;
+    else { const t = rows[0] || {done:0, total:0}; left = `<div class="ms"><span class="chip">${t.done}/${t.total} tickets done</span></div>`; }
+  }
+  const state = !f ? "" : f.flags.length
+    ? `<span class="pill warn">stuck</span>${f.flags.map(x => `<span class="pill warn">${esc(flagText(x, p, f.upd))}</span>`).join("")}`
+    : f.moving ? `<span class="pill ok">moving</span>` : `<span class="pill">steady</span>`;
+  const upd = f?.upd, hl = headlineOf(p);
+  return `<div class="prow"><div class="head">
+      <a class="name" href="#project.${esc(p.id)}" data-proj="${esc(p.id)}">${esc(p.name)}</a>
+      ${p.size ? `<span class="pill">${esc(p.size)}</span>` : ""}${p.status?.type !== "started" ? `<span class="pill">${esc(p.status?.name)}</span>` : ""}
+      ${state}
+      <span class="acts">${p.targetDate ? `<span class="when ${p.targetDate < ymd(Date.now()) ? "bad" : ""}">target ${esc(p.targetDate)}</span>` : ""}
+      ${upd ? `<a class="when" href="${esc(upd.url)}" target="_blank" rel="noopener">updated ${esc(fmtAgo(upd.createdAt))}</a>` : ""}
+      ${boardLink(boardOf(p.id))}${projectActs(p)}</span></div>
+    ${p.done ? `<div class="donewhen${p.goalOnly ? " goal" : ""}">${esc(p.done)}</div>` : `<div class="label">No done-when line in the description</div>`}
+    ${hl ? `<div class="label">${esc(hl)}</div>` : ""}
+    ${left}</div>`;
+}
+function projectsView() {
+  if (S.projects === undefined) return S.err.projects ? "" : loadingNote("projects");
+  const active = S.projects.filter(p => p.status?.type === "started");
+  const inactive = S.projects.filter(p => p.status?.type !== "started");
+  const groups = [...TYPES, null].map(t => [t, active.filter(p => p.type === t)]).filter(([, l]) => l.length);
+  return boardsNotice() + budgetStrip(S.projects)
+    + groups.map(([t, l]) => `<section class="sec"><h2>${typeTag(t)} <small>${l.length} in progress</small></h2><div class="list">${l.map(projRow).join("")}</div></section>`).join("")
+    + (active.length ? "" : `<div class="empty">No projects In Progress.</div>`)
+    + (inactive.length ? `<section class="sec"><details class="inactive" id="inactive"${S.inactiveOpen ? " open" : ""}><summary><h2>Inactive <small>${inactive.length} paused or planned</small></h2></summary>
+      <div class="list" style="margin-top:8px">${inactive.map(projRow).join("")}</div></details></section>` : "");
+}
+
+const HEALTH = {onTrack:["On track","ok"], atRisk:["At risk","warn"], offTrack:["Off track","bad"]};
+const ORDER = {started:0, unstarted:1, backlog:2, triage:2, completed:3};
+
+function ticketBlock(i, v, im) {
+  const rows = sessions().filter(r => ticketsOf(r).includes(i.id));
+  const seen = new Set(rows.map(r => r.id));
+  const priv = new Set(sessions().filter(r => r.private).map(r => r.id));
+  const h = v.handoffs[i.id];
+  const hands = Array.isArray(h) ? h : [];
+  const handRows = hands.map(x => {
+    const known = seen.has(x.session);
+    return `<div class="row"><span class="pill ok">handoff</span><span class="title">${esc(fmtWeekday(x.at))}${known ? " · session above" : ` · session ${esc(x.session.slice(0, 8))}`}${x.excerpt && !priv.has(x.session) ? `<span class="excerpt">${esc(x.excerpt)}</span>` : ""}</span>${known ? "" : resumeActs(x.session)}</div>`;
+  }).join("");
+  const sub = rows.map(r => sessRow(r, im, {showTickets:false})).join("") + handRows
+    + (h && h.err ? `<div class="row label">Handoff comments couldn't load: ${esc(errText(LINEAR, h.err))}</div>` : "");
+  const st = i.statusType === "completed" ? "ok" : i.statusType === "started" ? "warn" : "";
+  const card = i.statusType === "completed" ? " st-done" : i.statusType === "started" ? " st-started" : i.statusType === "canceled" ? " st-canceled" : "";
+  return `<div class="tk${card}"><div class="head">${tkLink(i.id)}<span class="title">${esc(i.title)}</span>
+    ${i.dueDate && !CLOSED.has(i.statusType) ? `<span class="when ${i.dueDate < ymd(Date.now()) ? "bad" : ""}">due ${esc(i.dueDate)}</span>` : ""}
+    <span class="pill ${st}">${esc(i.status || i.statusType)}</span>${workActs(i, {task: true})}</div>
+    ${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
+}
+function projectPage(id, im) {
+  const v = S.pv[id] || {err:{}, handoffs:{}};
+  const back = `<a class="back" href="#projects" data-tab="projects">← All projects</a>`;
+  const errNote = k => v.err?.[k] ? `<div class="notice" style="--c:var(--bad)">${esc(errText(LINEAR, v.err[k].error))}</div>` : "";
+  const p = v.proj;
+  const {entry, view} = boardState(id);
+  const sw = view ? viewSwitch(view) : "";
+  const lead = back + boardsNotice() + boardFailNotice(entry, view);
+  if (!p) return lead + sw + (errNote("proj") || (view === "board" ? "" : loadingNote("project")));
+  const issues = v.issues || [];
+  const listed = S.projects?.find(x => x.id === id);
+  const f = listed && S.pdata[listed.uuid]?.issues ? flagsOf(listed) : null;
+  const h = v.upd && HEALTH[v.upd.health];
+  const doc = S.snap?.vault?.projects?.[projectKey(p.url)];
+  const head = `<section class="pv-head">
+    <h2>${esc(p.name)}</h2>
+    <div class="meta">${typeTag(p.type)}${p.size ? `<span class="pill">${esc(p.size)}</span>` : ""}<span class="pill">${esc(p.status?.name || "")}</span>
+      <span class="label">target <span class="${p.targetDate && p.targetDate < ymd(Date.now()) ? "bad" : ""}">${esc(p.targetDate || "none")}</span></span>
+      ${f ? f.flags.map(x => `<span class="pill warn">${esc(flagText(x, listed, f.upd))}</span>`).join("") || (f.moving ? `<span class="pill ok">moving</span>` : "") : ""}
+      <a class="label" href="${esc(p.url)}" target="_blank" rel="noopener">Open in Linear ↗</a>
+      ${boardLink(boardOf(p.id))}${projectActs(p)}
+      ${doc ? `<button class="btn" data-vault="${esc(doc)}">Vault overview</button>` : !S.snap?.vault ? "" : `<span class="label">No vault overview links this project (add <code>linear: ${esc(p.url)}</code> to its overview's frontmatter)</span>`}</div>
+    ${p.done ? `<div class="donewhen${p.goalOnly ? " goal" : ""}">${esc(p.done)}</div>` : `<div class="label">No done-when line in the description</div>`}
+  </section>`;
+  if (view === "board") return lead + head + sw;
+  const upd = `<section class="sec"><h2>Latest status update ${v.upd ? `<small>${h ? `<span class="pill ${h[1]}">${h[0]}</span> ` : ""}<a href="${esc(v.upd.url)}" target="_blank" rel="noopener">${esc(fmtWeekday(v.upd.createdAt))}</a></small>` : ""}</h2>
+    ${v.upd ? `<div class="md">${renderMarkdown(v.upd.body)}</div>` : v.upd === null ? `<div class="empty">No status update yet.</div>` : loadingNote("status update")}</section>`;
+
+  let tickets;
+  if (!v.issues) tickets = errNote("issues") || loadingNote("tickets");
+  else if (!issues.length) tickets = `<div class="empty">No tickets in this project.</div>`;
+  else {
+    const prog = milestoneProgress(msInput(v.ms), issueInput(issues));
+    const ms = [...(v.ms || [])].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    const known = new Set(ms.map(m => m.id));
+    const groups = [...ms.map(m => ({name:m.name, list: issues.filter(i => i.projectMilestone?.id === m.id)})),
+      {name:"No milestone", list: issues.filter(i => !i.projectMilestone?.id || !known.has(i.projectMilestone.id))}].filter(g => g.list.length);
+    tickets = groups.map(g => {
+      const pr = prog.find(r => r.name === g.name);
+      const shown = g.list.filter(i => !["canceled","duplicate"].includes(i.statusType))
+        .sort((a, b) => (ORDER[a.statusType] ?? 2) - (ORDER[b.statusType] ?? 2) || Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0));
+      const hidden = g.list.length - shown.length;
+      return `<div class="msblock"><h3>${esc(g.name)} <small>${pr ? `${pr.done}/${pr.total} done` : ""}${hidden ? ` · ${hidden} canceled hidden` : ""}</small>${pr?.next ? `<span class="chip next">next</span>` : ""}</h3>
+        ${shown.length ? `<div class="list">${shown.map(i => ticketBlock(i, v, im)).join("")}</div>` : `<div class="empty">Only canceled tickets.</div>`}</div>`;
+    }).join("");
+  }
+  const tkSec = `<section class="sec"><h2>Milestones and tickets <small>${v.issues ? issues.length : "…"}${v.handoffsPartial ? ` · handoffs read for the ${MAX_COMMENT_TICKETS} most recent tickets` : ""}</small></h2>${errNote("ms")}${tickets}</section>`;
+
+  let prBody;
+  if (v.prErr && !v.prs?.length) prBody = `<div class="notice" style="--c:var(--warn)">${isRateLimit(v.prErr) ? `GitHub is rate-limiting this page${retryIn(v.prErr) ? ` (retry in ~${retryIn(v.prErr)}s)` : ""}. PRs load on the next refresh.` : esc(errText(GITHUB_SERVER, v.prErr))}</div>`;
+  else if (!v.prs) prBody = loadingNote("pull requests");
+  else if (!v.prs.length) prBody = `<div class="empty">No pull requests mention this project's tickets.</div>`;
+  else prBody = `<div class="list">${v.prs.map(pr => {
+      const repo = (pr.repository_url || "").split("/").pop();
+      const cls = pr.kind === "merged" ? "ok" : pr.kind === "open" ? "warn" : "";
+      return `<div class="row"><a class="id" href="${esc(pr.html_url)}" target="_blank" rel="noopener">${esc(repo)}#${esc(pr.number)}</a><span class="title">${esc(pr.title)}</span>${pr.refs.map(tkLink).join(" ")}<span class="pill ${cls}">${esc(pr.kind)}</span><span class="when">${esc(fmtAgo(pr.updated_at))}</span></div>`;
+    }).join("")}</div>${v.prErr ? `<div class="label">Some PR searches failed: ${esc(errText(GITHUB_SERVER, v.prErr))}</div>` : ""}`;
+  const prSec = `<section class="sec"><h2>Pull requests <small>title or body names a ticket</small></h2>${prBody}</section>`;
+  return lead + head + sw + upd + tkSec + prSec;
+}
+
+function sessionsView(im) {
+  if (!S.snap) return S.snap === undefined && !S.err.snap ? loadingNote("session snapshot") : "";
+  const g = groupSessions(sessions());
+  const sec = (title, note, rows, empty) => `<section class="sec"><h2>${title} <small>${rows.length}${note ? ` · ${note}` : ""}</small></h2>
+    ${rows.length ? `<div class="list">${rows.map(r => sessRow(r, im, {showId: true})).join("")}</div>` : `<div class="empty">${empty}</div>`}</section>`;
+  return sec("Open", stale() ? "last seen live" : `snapshot ${esc(fmtAgo(S.snap.generated_at))}`, g.open, "No sessions open on the Mac.")
+    + sec("Interrupted", "process died with no handoff", g.interrupted, "No interrupted sessions.")
+    + sec("Idle · no handoff", "", g.no_handoff, "Every closed session has a handoff.")
+    + sec("Idle · journal line only", "nothing lasting changed", g.journal, "No journal-only sessions.")
+    + sec("Idle · handoff skipped", "decided it needs none", g.skipped, "No skipped sessions.")
+    + sec("Idle · handoff done", "", g.handoff, "No handed-off sessions in the last 7 days.");
+}
+
+// Tickets tab: active tickets grouped by project, status or due date, a label filter, a filter over
+// them and a Linear search over every ticket.
+const PRIO = {1: ["Urgent", "bad"], 2: ["High", "warn"], 3: ["Medium", ""], 4: ["Low", ""]};
+const lbChip = l => `<span class="lb${isKindLabel(l) ? ` k k-${esc(l)}` : ""}">${esc(l)}</span>`;
+// A ticket row's labels, areas before kinds, each alphabetical; nothing for an unlabelled ticket.
+const lbRow = i => (i.labels || []).length ? `<span class="lbs">${[...i.labels].sort((a, b) => isKindLabel(a) - isKindLabel(b) || a.localeCompare(b)).map(lbChip).join("")}</span>` : "";
+function tkRow(i, {proj = true} = {}) {
+  const today = ymd(Date.now());
+  const st = i.statusType === "completed" ? "ok" : i.statusType === "started" ? "warn" : "";
+  const status = i.statusType === "unstarted" && i.status !== "Waiting" ? "" : `<span class="pill ${st}" ${i.status === "Waiting" ? `title="Blocked on someone else; due date = check-back"` : ""}>${esc(i.status || i.statusType)}</span>`;
+  const di = !CLOSED.has(i.statusType) ? dueInfo(i.dueDate, today) : null;
+  const due = di ? `<span class="when ${di.bucket === "overdue" ? "bad" : di.bucket === "week" ? "warn" : ""}" title="Due ${esc(di.date)}">${esc(di.text)}</span>` : "";
+  const pr = PRIO[priorityValue(i.priority)];
+  const prio = pr ? `<span class="pill ${pr[1]}" title="Priority">${pr[0]}</span>` : "";
+  const ms = !proj && i.projectMilestone?.name ? `<span class="excerpt">${esc(i.projectMilestone.name)}</span>` : "";
+  return `<div class="row">${tkLink(i.id)}<span class="title">${esc(i.title)}${ms}</span>${lbRow(i)}${proj ? projTag(i.project) : ""}${status}${prio}${due}${workActs(i, {task: true, closed: true, label: "Start"})}</div>`;
+}
+function tkGroupHead(g) {
+  const today = ymd(Date.now());
+  const od = g.list.filter(i => dueInfo(i.dueDate, today)?.bucket === "overdue").length;
+  const ip = g.list.filter(i => i.statusType === "started").length;
+  const name = g.project ? `<a href="#project.${esc(g.project.id)}" data-proj="${esc(g.project.id)}">${esc(g.name)}</a>` : esc(g.name);
+  const pst = g.project && g.project.status?.type !== "started" ? `<span class="pill">${esc(g.project.status?.name || "")}</span>` : "";
+  return `${g.group ? `<small class="label">${esc(g.group)}</small> ` : ""}<b>${name}</b>${g.project ? typeTag(g.project.type) : ""}${pst}<small class="label">${g.list.length}</small>${ip ? `<span class="pill warn">${ip} in progress</span>` : ""}${od ? `<span class="pill bad">${od} overdue</span>` : ""}`;
+}
+function ticketsView() {
+  const q = S.tq.trim(), tk = S.tk;
+  const box = `<input class="search" id="tq" type="search" placeholder="Search every ticket: words, labels or PS-N" aria-label="Search tickets" value="${esc(S.tq)}" autocomplete="off">`;
+  if (S.active === undefined) return box + (S.err.active ? "" : loadingNote("active tickets"));
+  const today = ymd(Date.now());
+  const sum = ticketSummary(S.active, today);
+  const seg = `<span class="seg" role="group" aria-label="Group tickets by"><span class="label">Group by</span>${[["project","Project"],["status","Status"],["due","Due"],["label","Label"]].map(([k, l]) =>
+    `<button class="btn${tk.by === k ? " on" : ""}" data-tkby="${k}" aria-pressed="${tk.by === k}">${l}</button>`).join("")}</span>`;
+  const G = S.labelGroups;
+  const counts = labelCounts(S.active, G);
+  const missing = G.size ? S.active.filter(i => missingGroups(i, G).length).length : 0;
+  const tally = `<span class="tally"><span class="pill">${sum.total} active</span>${sum.started ? `<span class="pill warn">${sum.started} in progress</span>` : ""}${sum.overdue ? `<span class="pill bad">${sum.overdue} overdue</span>` : ""}${sum.week ? `<span class="pill warn">${sum.week} due in 7 days</span>` : ""}${sum.noProject ? `<span class="pill">${sum.noProject} without a project</span>` : ""}${missing ? `<span class="pill warn" title="Active tickets missing a required label group (Track; System + Kind on build; Area on life)">${missing} missing labels</span>` : ""}</span>`;
+  const sel = tk.labels.filter(l => counts.some(c => c.label === l));
+  const lbBtn = c => `<button class="lbbtn${c.kind ? " k" : ""}${sel.includes(c.label) ? " on" : ""}" data-tklabel="${esc(c.label)}" aria-pressed="${sel.includes(c.label)}">${esc(c.label)} <small>${c.count}</small></button>`;
+  const lbRows = G.size
+    ? [...new Set(counts.map(c => c.group))].map(g => `<div class="lbrow"><span class="label">${esc(g || "Other")}</span>${counts.filter(c => c.group === g).map(lbBtn).join("")}</div>`).join("")
+    : counts.map(lbBtn).join("");
+  const lbls = counts.length ? `<div class="lbfilter${G.size ? " grouped" : ""}" role="group" aria-label="Filter by label">${lbRows}${sel.length ? `<button class="btn" data-tkclear>Clear</button>` : ""}</div>` : "";
+  const bar = `<div class="tkbar">${box}<div class="tkbar-row">${seg}${tally}</div>${lbls}</div>`;
+  const pass = i => ticketMatches(i, q) && labelMatches(i, sel, G);
+  const groups = ticketGroups(S.active, tk.by, {projects: S.projects || [], today, groups: G})
+    .map(g => ({...g, list: g.list.filter(pass)})).filter(g => g.list.length);
+  // By label a ticket can sit in several groups: count each once.
+  const n = new Set(groups.flatMap(g => g.list.map(i => i.id))).size;
+  const filt = [q && "search", sel.length && `label: ${G.size ? [...new Set(sel.map(l => G.get(l) || ""))].map(g => sel.filter(l => (G.get(l) || "") === g).join(" or ")).join(", ") : sel.join(" or ")}`].filter(Boolean).join(", ");
+  const forceOpen = !!q || sel.length > 0;
+  const activeSec = `<section class="sec"><h2>Active <small>${filt ? `${n} of ${sum.total} · ${esc(filt)}` : `${n} In Progress, In Review, Todo or Waiting`}</small></h2>
+    ${n ? groups.map(g => `<details class="tkg" data-tkg="${esc(tk.by + ":" + g.key)}"${forceOpen || !tk.closed.has(tk.by + ":" + g.key) ? " open" : ""}><summary>${tkGroupHead(g)}</summary><div class="list">${g.list.map(i => tkRow(i, {proj: tk.by !== "project"})).join("")}</div></details>`).join("")
+      : `<div class="empty">${filt ? "No active ticket matches." : "No active tickets."}</div>`}</section>`;
+  if (!q) return bar + activeSec;
+  const sr = S.search, shown = new Set(groups.flatMap(g => g.list.map(i => i.id)));
+  // Open tickets first (In Progress, Todo, Backlog), then Done, then Canceled; most recently updated first within each.
+  const other = sr.q === q && sr.list ? sr.list.filter(i => !shown.has(i.id) && labelMatches(i, sel, G))
+    .sort((a, b) => (ORDER[a.statusType] ?? 4) - (ORDER[b.statusType] ?? 4) || Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0)) : null;
+  const body = sr.q === q && sr.err ? `<div class="notice" style="--c:var(--warn)">${esc(errText(LINEAR, sr.err))}</div>`
+    : !other ? loadingNote("matches from Linear")
+    : other.length ? `<div class="list">${other.map(i => tkRow(i)).join("")}</div>` : `<div class="empty">No other ticket matches.</div>`;
+  return bar + activeSec + `<section class="sec"><h2>Other tickets <small>${other ? `${other.length} · Linear search, all states` : "searching…"}</small></h2>${body}</section>`;
+}
+let searchTimer;
+function searchTickets(q) {
+  clearTimeout(searchTimer);
+  if (!q || !S.mcp) return;
+  searchTimer = setTimeout(async () => {
+    const seq = ++S.search.seq, id = ticketIdQuery(q);
+    let list = null, err = null;
+    try {
+      if (id) { const p = payloadOf(await call(LINEAR, "get_issue", {id, fields:ISSUE_FIELDS})); list = p && p.title ? [p] : []; }
+      else list = (await lin("list_issues", {team:TEAM, query:q, limit:50, fields:ISSUE_FIELDS}, "issues"))?.issues || [];
+    } catch (e) { if (id && /not found|404/i.test(e?.message || "")) list = []; else err = e; }
+    if (seq !== S.search.seq) return;
+    S.search = {...S.search, q, list, err};
+    if (S.tab === "tickets") render();
+  }, SEARCH_MS);
+}
+
+// Goals tab: this quarter, this year and past years, read from vault/planning/goals/.
+const GOALS_DIR = "planning/goals";
+async function loadGoals(refresh = false) {
+  if (!S.mcp || (S.goals && !S.goals.err && !refresh)) return;
+  S.goals = {loading: true};
+  try {
+    let names = [];
+    try { names = await V.list(GOALS_DIR + "/"); }
+    catch (e) { if (DENIALS.has(e?.code)) throw e; }
+    const files = goalFiles(names, Date.now()), docs = {};
+    await Promise.all([files.quarter, files.year, ...files.past].filter(Boolean).map(async n => {
+      try { docs[n] = parseGoalsDoc(await vaultFile(`${GOALS_DIR}/${n}`)); }
+      catch (e) { docs[n] = e?.code === "sensitive" ? {sensitive: true} : {err: e}; }
+    }));
+    S.goals = {files, docs};
+  } catch (e) { S.goals = {err: e}; }
+  if (S.tab === "goals" || S.tab === "dashboard") render();
+}
+const md = s => inlineMarkdown(s || "");
+const goalsLink = n => `<a class="btn" href="#" data-vault="${GOALS_DIR}/${n}">Open file</a>`;
+const goalsErr = (n, d) => isNotFound(d.err) ? `<div class="empty">No <code>${esc(GOALS_DIR)}/${esc(n)}</code> in the vault yet.</div>`
+  : `<div class="notice" style="--c:var(--bad)">${esc(errText(GITHUB_SERVER, d.err))}</div>`;
+const statusTable = d => (d.tables || []).find(t => t.headers.includes("Area") && t.headers.includes("Status"));
+const tallyPills = rows => goalTally(rows).map(t => `<span class="pill ${t.cls}">${t.n} ${esc(t.label.toLowerCase())}</span>`).join("");
+function yearList(t) {
+  const hook = t.headers.find(h => /hook$/i.test(h)), groups = new Map();
+  for (const r of t.rows) { if (!groups.has(r.Area)) groups.set(r.Area, []); groups.get(r.Area).push(r); }
+  return `<div class="list">${[...groups].map(([area, rows]) => `<div class="group">${esc(area)} · ${rows.length}</div>` + rows.map(r => {
+    const st = goalStatus(r.Status), note = r.Note || r.Outcome;
+    return `<div class="row"><span class="title">${md(r.Goal)}${note ? `<span class="excerpt">${md(note)}</span>` : ""}${hook && r[hook] ? `<span class="excerpt">→ ${md(r[hook])}</span>` : ""}</span><span class="pill ${st.cls}">${esc(st.label)}</span></div>`;
+  }).join("")).join("")}</div>`;
+}
+function yearSection(n, d) {
+  const yr = n.slice(0, 4);
+  if (d.err || d.sensitive) return `<section class="sec"><h2>${yr} goals</h2>${d.err ? goalsErr(n, d) : sensitiveHtml(`${GOALS_DIR}/${n}`)}</section>`;
+  const t = statusTable(d);
+  return `<section class="sec"><h2>${yr} goals <small>${t ? `${t.rows.length} goals · ` : ""}${esc(d.fm.status || "")}</small> ${goalsLink(n)}</h2>
+    ${t ? `<div class="tally">${tallyPills(t.rows)}</div>${yearList(t)}` : `<div class="empty">No goals table in this file.</div>`}</section>`;
+}
+function pastYear(n, d) {
+  const yr = n.slice(0, 4), t = !d.err && !d.sensitive && statusTable(d);
+  return `<details class="past" data-gy="${esc(n)}"${S.goalsOpen.has(n) ? " open" : ""}><summary><b>${yr}</b>${t ? `<small class="label">${t.rows.length} goals</small><span class="tally">${tallyPills(t.rows)}</span>` : ""}<span class="acts">${goalsLink(n)}</span></summary>
+    ${d.err ? goalsErr(n, d) : d.sensitive ? sensitiveHtml(`${GOALS_DIR}/${n}`) : t ? yearList(t) : `<div class="empty">No goals table in this file.</div>`}</details>`;
+}
+function quarterSection(n, d) {
+  const label = (d.fm?.title || n.replace(/\.md$/, "")).replace(/\s+Goals$/i, "");
+  if (d.err || d.sensitive) return `<section class="sec"><h2>${esc(label)}</h2>${d.err ? goalsErr(n, d) : sensitiveHtml(`${GOALS_DIR}/${n}`)}</section>`;
+  const span = (d.fm.period || "").match(/\(([^)]+)\)/)?.[1] || "";
+  const rank = d.tables.find(t => /^Area rank/i.test(t.h2));
+  let above = true;
+  const chips = rank ? `<div class="ms">${rank.rows.map(r => {
+    if (r["#"] === "—") { above = false; return `<span class="chip cut">cutline</span>`; }
+    return `<span class="chip ${above ? "next" : ""}">${esc(r["#"])} ${esc(r.Area)}</span>`;
+  }).join("")}</div>` : "";
+  const cards = d.tables.filter(t => t.h2 === "Above the line");
+  const aboveList = cards.length ? `<div class="list">${cards.map(t => {
+    const due = t.headers.find(h => /^Done by/i.test(h));
+    return `<div class="group">${esc(t.h3)} · ${t.rows.length}</div>` + t.rows.map(r =>
+      `<div class="row"><span class="title">${md(r.Goal)}${due && r[due] ? `<span class="excerpt">${md(r[due])}</span>` : ""}${r["Forcing function"] ? `<span class="excerpt">Forcing: ${md(r["Forcing function"])}</span>` : ""}</span>${r.Type ? `<span class="pill">${esc(r.Type)}</span>` : ""}</div>`).join("");
+  }).join("")}</div>` : `<div class="empty">No above-the-line goals in this file.</div>`;
+  const floors = d.tables.find(t => /^Below the line/i.test(t.h2));
+  const floorList = floors ? `<section class="sec"><h2>Below the line: floors <small>${floors.rows.length} areas</small></h2><div class="list">${floors.rows.map(r =>
+    `<div class="row"><span class="id">#${esc(r["#"])}</span><span class="title"><b>${esc(r.Area)}</b><span class="excerpt">${md(r.Floor)}</span></span></div>`).join("")}</div></section>` : "";
+  const nGoals = cards.reduce((k, t) => k + t.rows.length, 0);
+  return `<section class="sec"><h2>${esc(label)} <small>${esc(span)}${nGoals ? ` · ${nGoals} above the line` : ""}</small> ${goalsLink(n)}</h2>${chips}${aboveList}</section>${floorList}`;
+}
+function goalsView() {
+  const G = S.goals;
+  if (S.mcp === false) return `<div class="empty">Goals need the GitHub connector.</div>`;
+  if (!G || G.loading) return loadingNote("goals from the vault");
+  if (G.err) return `<div class="notice" style="--c:var(--bad)">${esc(errText(GITHUB_SERVER, G.err))}</div>`;
+  const {files, docs} = G;
+  const q = files.quarter && docs[files.quarter] ? quarterSection(files.quarter, docs[files.quarter]) : `<section class="sec"><h2>This quarter</h2><div class="empty">No quarter goals file yet: <code>plan-period</code> writes one.</div></section>`;
+  const y = files.year && docs[files.year] ? yearSection(files.year, docs[files.year]) : `<section class="sec"><h2>This year</h2><div class="empty">No goals file for this year yet: <code>yearly-review</code> writes one.</div></section>`;
+  const past = files.past.length ? `<section class="sec"><h2>Past years <small>${files.past.length}</small></h2>${files.past.map(n => pastYear(n, docs[n] || {})).join("")}</section>` : "";
+  return q + y + past;
+}
+
+// ---------- shell ----------
+const TABS = [["dashboard","Dashboard"],["projects","Projects"],["sessions","Sessions"],["tickets","Tickets"],["goals","Goals"]];
+function render() {
+  const im = issueMap();
+  const linErr = S.err.projects || S.err.team || S.err.updates;
+  const linT = Math.max(S.fresh.projects || 0, S.fresh.team || 0);
+  const snapCls = S.err.snap || stale() ? "bad" : "";
+  document.getElementById("fresh").innerHTML =
+    `<span class="${linErr ? "bad" : ""}">Linear <b>${linErr ? "error" : S.linearLoading && !linT ? "…" : linT ? fmtAgo(linT) : "…"}</b></span>`
+    + `<span class="${snapCls}">Sessions <b>${S.snap ? fmtAgo(S.snap.generated_at) : S.err.snap ? "unavailable" : "…"}</b></span>`
+    + ({ok: `<span title="Checked ${esc(fmtAgo(S.snap?.health?.checked_at))}">Systems <b>all working</b></span>`,
+        broken: `<span class="bad">Systems <b>${healthStatus(S.snap).problems.length} broken</b></span>`,
+        stopped: `<span class="bad">Systems <b>not checked</b></span>`}[healthStatus(S.snap).state] || "");
+  const g = groupSessions(sessions());
+  const counts = {sessions: sessions().length, projects: (S.projects || []).filter(p => p.status?.type === "started").length, tickets: (S.active || []).length};
+  tabLabel = k => `${esc(TABS.find(([t]) => t === k)[1])}${counts[k] ? ` <small>${counts[k]}</small>` : ""}${k === "dashboard" && g.open.length ? ` <small>${g.open.length} open</small>` : ""}`;
+  tabs.render();
+  let body;
+  if (S.projId) body = projectPage(S.projId, im);
+  else if (S.tab === "projects") body = projectsView();
+  else if (S.tab === "sessions") body = sessionsView(im);
+  else if (S.tab === "tickets") body = ticketsView();
+  else if (S.tab === "goals") body = goalsView();
+  else body = dashboard(im);
+  const y = window.scrollY, f = document.activeElement?.id === "tq" ? document.activeElement : null;
+  const sel = f ? [f.selectionStart, f.selectionEnd] : null;
+  document.getElementById("main").innerHTML = linearNotices() + healthNotice() + snapNotice() + autoNotice() + body;
+  if (sel) { const t = document.getElementById("tq"); if (t) { t.focus(); t.setSelectionRange(...sel); } }
+  window.scrollTo(0, y);
+  const b = boardState(S.projId);
+  syncBoard(b.entry, b.view);
+  loadHeadlines();
+}
+
+// Tab labels carry counts, set by render() before it repaints the nav. A project page is the #project.<id> sub-route.
+let tabLabel = k => esc(TABS.find(([t]) => t === k)[1]);
+const tabs = createTabs({
+  tabs: TABS, nav: document.getElementById("tabs"), fallback: "dashboard", subs: {project: "projects"},
+  label: k => tabLabel(k),
+  onShow: ({tab, sub}) => {
+    S.tab = tab; S.projId = sub;
+    window.scrollTo(0, 0); render();
+    if (sub) loadProjectView(sub);
+    if ((tab === "goals" || tab === "dashboard") && !sub) loadGoals();
+  },
+});
+const go = (tab, projId = null) => tabs.go(tab, projId);
+// ---------- vault panel ----------
+const NOT_SENSITIVE_MSG = "Sensitive file, open it in the vault";
+// A vault file through the shared reader (5-minute cache); a sensitive file throws {code: "sensitive"}.
+const vaultFile = path => V ? V.file(path) : Promise.reject({code: "server_not_connected", server: GITHUB_SERVER});
+const sensitiveHtml = path => `<p>${esc(NOT_SENSITIVE_MSG)}: <code>${esc(path)}</code></p>`;
+async function panelContent(view) {
+  const journal = p => /^notes\/journal\//i.test(p);
+  if (!view.sid) {
+    const p = view.paths[0];
+    if (journal(p)) return `<p>Journal days open from a session's Handoff button</p>`;
+    try { return renderMarkdown(await vaultFile(p)); }
+    catch (e) { if (e?.code === "sensitive") return sensitiveHtml(p); throw e; }
+  }
+  const parts = [];
+  for (const p of view.paths) {
+    if (!journal(p)) continue;
+    let text;
+    try { text = await vaultFile(p); }
+    catch (e) { if (e?.code === "sensitive") { parts.push(sensitiveHtml(p)); continue; } throw e; }
+    for (const sec of journalPathSections(p, text, view.sid)) parts.push(renderMarkdown(sec));
+  }
+  return parts.length ? parts.join("<hr>") : `<p>No journal entry found for this session.</p>`;
+}
+const panel = createPanel({
+  label: "Vault file", load: panelContent,
+  onError: e => `<div class="notice" style="--c:var(--bad)">${isNotFound(e) ? "Not found in the vault" : esc(errText(GITHUB_SERVER, e))}</div>`,
+});
+const openPanel = view => panel.open(view);
+
+document.addEventListener("input", ev => {
+  if (ev.target.id !== "tq") return;
+  S.tq = ev.target.value; render(); searchTickets(S.tq.trim());
+});
+document.addEventListener("toggle", ev => {
+  if (ev.target.id === "inactive") S.inactiveOpen = ev.target.open;
+  const tg = ev.target.dataset?.tkg;
+  if (tg && !(S.tq.trim() || S.tk.labels.length)) { ev.target.open ? S.tk.closed.delete(tg) : S.tk.closed.add(tg); saveTkPrefs(); }
+  const gy = ev.target.dataset?.gy;
+  if (gy) ev.target.open ? S.goalsOpen.add(gy) : S.goalsOpen.delete(gy);
+}, true);
+document.addEventListener("click", async ev => {
+  const c = ev.target.closest("[data-copy]");
+  if (c) {
+    const label = c.dataset.label ??= c.textContent;
+    try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = "Copied"; }
+    catch { c.textContent = c.dataset.copy; }
+    setTimeout(() => { c.textContent = label; }, 2500);
+    return;
+  }
+  const tb = ev.target.closest("[data-tkby]");
+  if (tb) { S.tk.by = tb.dataset.tkby; saveTkPrefs(); render(); return; }
+  const tl = ev.target.closest("[data-tklabel]");
+  if (tl) { const l = tl.dataset.tklabel, L = S.tk.labels; S.tk.labels = L.includes(l) ? L.filter(x => x !== l) : [...L, l]; saveTkPrefs(); render(); return; }
+  if (ev.target.closest("[data-tkclear]")) { S.tk.labels = []; saveTkPrefs(); render(); return; }
+  const hb = ev.target.closest("[data-handoff]");
+  if (hb) {
+    const r = sessions().find(x => x.id === hb.dataset.handoff);
+    if (r && !r.private && r.journal?.length) openPanel({title: `Handoff · ${sessionLabel(r, issueMap())}`, paths: r.journal, sid: r.id});
+    return;
+  }
+  const vl = ev.target.closest("[data-vault]");
+  if (vl) { ev.preventDefault(); const path = vl.getAttribute("data-vault"); openPanel({title: path, paths: [path]}); return; }
+  const pt = ev.target.closest("[data-pbtab]");
+  if (pt) { const id = pt.dataset.pbtab; host.setTab(id); focusBy("data-pbtab", id); return; }
+  const pv = ev.target.closest("[data-pbview]");
+  if (pv && S.projId) {
+    const {entry} = boardState(S.projId), view = pv.dataset.pbview === "tickets" ? "tickets" : "board";
+    saveBoardView(S.projId, view);
+    // Board after a module failure is a retry: opening the entry again clears its error.
+    if (view === "board" && host.error(entry)?.kind === "module") { host.close(); host.open(entry); }
+    render();
+    focusBy("data-pbview", view);
+    return;
+  }
+  const p = ev.target.closest("[data-proj]");
+  if (p) { ev.preventDefault(); go("projects", p.dataset.proj); return; }
+  const a = ev.target.closest("[data-approve]");
+  if (a) {
+    const server = a.dataset.approve; a.disabled = true;
+    let allowed = false;
+    try {
+      if (server === LINEAR) { await C.allow(LINEAR, () => call(LINEAR, "list_projects", {team:TEAM, limit:1, fields:["id"]}, {refresh: true})); allowed = true; loadLinear(true); }
+      else {
+        let snapErr = null;
+        try { const r = await C.allow(GITHUB_SERVER, () => call(GITHUB_SERVER, "get_file_contents", {owner:GH_OWNER, repo:STATE_REPO, path:STATE_FILE}, {refresh: true, cache: null})); const v = parseSnap(r); if (v) { S.snap = v; S.err.snap = null; } }
+        catch (e) { snapErr = e; }
+        if (!snapErr) watchSnapshot();
+        await refreshBoards();
+        if (snapErr) { S.err.snap = {server, error:snapErr}; allowed = !DENIALS.has(snapErr?.code); }   // a failed state-file read alone doesn't block the reset
+        else allowed = true;
+      }
+    } catch (e) { (server === LINEAR ? S.err.projects = {server, error:e} : S.err.snap = {server, error:e}); }
+    if (allowed) resetBoard(); else a.disabled = false;   // a button inside #pboard isn't rebuilt by render()
+    render();
+  }
+});
+
+const h0 = tabs.fromHash();
+if (h0) { tabs.state = h0; S.tab = h0.tab; S.projId = h0.sub; }
+render();
+
+(async () => {
+  const mcp = await claude.use("mcp");
+  if (!mcp) { S.mcp = false; S.snap = null; render(); return; }
+  S.mcp = mcp;
+  const perms = await claude.use("permissions").catch(() => null);
+  C = createConnectors({mcp, perms, onConsent: (flipped) => { if (flipped.includes(GITHUB_SERVER)) { watchSnapshot(); refreshBoards(); } loadLinear(true); if (S.tab === "goals" || S.tab === "dashboard") loadGoals(true); resetBoard(); render(); }});
+  V = createVault({call: C.call, server: GITHUB_SERVER, owner: GH_OWNER, repo: VAULT_REPO, ttl: VAULT_TTL});
+  watchSnapshot();
+  startRegistry();
+  loadLinear();
+  if (S.projId) loadProjectView(S.projId);
+  if ((S.tab === "goals" || S.tab === "dashboard") && !S.projId) loadGoals();
+  setInterval(() => {
+    if (document.hidden) return;
+    loadLinear(true);
+    if (S.projId) loadProjectView(S.projId, true);
+  }, LINEAR_MS);
+  setInterval(() => { if (!document.hidden) render(); }, 60000);
+  // A grant made in the Permissions panel gives the page no focus event; nothing is read unless a server waits on consent.
+  setInterval(() => C.recheckConsent(), 4000);
+})();
+</script>

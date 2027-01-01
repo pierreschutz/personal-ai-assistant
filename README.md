@@ -15,6 +15,9 @@ writes down what the next one needs.
 
 More in [how the parts connect](docs/architecture.md).
 
+**See it filled in:** [the task board, with example data](https://pierreschutz.github.io/personal-ai-assistant/). It's the page I
+look at to see what needs me. No account needed, and it works on a phone.
+
 ## What I use it for
 
 I use it to get more done. That covers:
@@ -85,7 +88,7 @@ I use other people's software on purpose, and I left it in. Showing how it all w
 | Memory | [docs/memory.md](docs/memory.md), [example-vault/](example-vault/CLAUDE.md) | Here |
 | Tasks in Linear | [docs/linear.md](docs/linear.md) | Here |
 | Handoffs | [docs/handoffs.md](docs/handoffs.md) | Here |
-| Task board | | Not published yet |
+| Task board | [docs/task-board.md](docs/task-board.md), [demo](https://pierreschutz.github.io/personal-ai-assistant/) | Here |
 | MCP gateway | | Not published yet |
 | Health, and the data warehouse | | Not published yet |
 | Finance | | Not published yet |
@@ -96,9 +99,9 @@ asking.
 
 ## Borrow a part
 
-Memory, Linear and handoffs each have a guide. It lists the files to copy, how to set them up and what to change. Start with the
-part you need: [memory](docs/memory.md#borrow-it), [Linear](docs/linear.md#borrow-it) or
-[handoffs](docs/handoffs.md#borrow-it-for-your-own-project). To try it all in a clone, [install the skills and
+Memory, Linear, handoffs and the task board each have a guide. It lists the files to copy, how to set them up and what to change. Start with the
+part you need: [memory](docs/memory.md#borrow-it), [Linear](docs/linear.md#borrow-it),
+[handoffs](docs/handoffs.md#borrow-it-for-your-own-project) or the [task board](docs/task-board.md#borrow-it). To try it all in a clone, [install the skills and
 hooks as one plugin](docs/handoffs.md#use-it-in-this-repo). You set up the vault and Linear by hand.
 
 ## How it's made

@@ -65,7 +65,8 @@ At the start of a session, one line that begins with "Not set up" names the last
 - [Memory](memory.md): the vault, safe commits, the journal, stale notes.
 - [Linear](linear.md): states, labels, and the checks on ticket changes.
 - [Handoffs](handoffs.md): the skill, the queue, the runner, and what can go wrong.
+- [The task board](task-board.md): a page that shows tickets, sessions and goals, with a demo.
 - [Tools](tools.md): each outside tool, and what you'd need to replace it.
 
-Not published yet: the boards, the MCP gateway and the data warehouse. The boards are web pages that show live data, such as
-tasks. The gateway gives Claude extra tools. The warehouse holds health and finance data.
+Not published yet: the other boards, the MCP gateway and the data warehouse. The other boards are pages like the task board, about health
+or money. The gateway gives Claude extra tools. The warehouse holds health and finance data.

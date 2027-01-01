@@ -194,8 +194,8 @@ def journal_line(transcript_path, result, date_str, start_dt):
 def detached(fn, *args):
     """Run fn(*args) in a detached child and return at once.
 
-    Claude Code gives a SessionEnd hook 1.5 s unless it sets a timeout, and the summary call takes
-    longer, so an inline one would be killed every time."""
+    Claude Code gives a SessionEnd hook 1.5 s unless it sets a timeout. Reading a long
+    transcript or asking for a summary takes longer, so inline work would be killed."""
     sys.stdout.flush()
     if os.fork():
         return
@@ -337,12 +337,18 @@ def main():
     except (json.JSONDecodeError, EOFError):
         return
 
-    session_id = hook_input.get("session_id", "unknown")
-    transcript_path = hook_input.get("transcript_path", "")
-
-    if not transcript_path:
+    if not hook_input.get("transcript_path"):
         return
+    # Before anything that reads the transcript: a long one takes more than the 1.5 s this hook gets.
+    try:
+        detached(end_of_session, hook_input)
+    except OSError:  # no process to spare
+        end_of_session(hook_input)
 
+
+def end_of_session(hook_input):
+    """Everything the hook does with a finished session, in the detached child."""
+    session_id, transcript_path = hook_input.get("session_id", "unknown"), hook_input["transcript_path"]
     result = parse_transcript(transcript_path)
     if not result:
         # Under a minute (or unreadable): no time log or journal line, but the runner still sees it,
@@ -378,7 +384,7 @@ def main():
         except Exception:
             pass
     try:
-        detached(journal_line, transcript_path, result, date_str, start_dt)
+        journal_line(transcript_path, result, date_str, start_dt)
     except Exception:
         pass  # Never break existing time-logging behavior
 

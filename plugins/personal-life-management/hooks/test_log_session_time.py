@@ -16,6 +16,7 @@ hook = importlib.util.module_from_spec(spec)
 # The hook finds its project when it loads. Name this one, or a test run inside a session would use that session's
 with patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(HOOK.parents[3])}):
     spec.loader.exec_module(hook)
+DETACHED = hook.detached  # run_hook replaces it with an inline call
 
 
 def mountain(monkeypatch):
@@ -246,6 +247,24 @@ def test_journal_line_outlives_the_hook(tmp_path):
     gate.write_text("go")
     assert _wait_for(done.exists)
     assert done.read_text() == "ok"
+
+
+def test_hook_returns_before_it_reads_the_transcript(run_hook, tmp_path, monkeypatch):
+    gate, parse = tmp_path / "gate", hook.parse_transcript
+    monkeypatch.setattr(hook, "detached", DETACHED)
+    monkeypatch.setattr(hook, "parse_transcript", lambda path: _wait_for(gate.exists) and parse(path))
+    out = run_hook("live")
+    queued = out["state"] / "queue" / f"handoff-{SID}.json"
+    assert out["log"] is None and not queued.exists()
+    gate.write_text("go")
+    assert _wait_for(queued.exists)
+
+
+def test_hook_does_the_work_itself_when_it_cannot_fork(run_hook, monkeypatch):
+    def no_fork(fn, *args):
+        raise OSError("no more processes")
+    monkeypatch.setattr(hook, "detached", no_fork)
+    assert run_hook("live")["spawned"] == [f"handoff-{SID}"]
 
 
 def test_broken_job_module_still_logs_time(run_hook, monkeypatch):

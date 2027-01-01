@@ -1,0 +1,41 @@
+{
+  "page": "board.html",
+  "icon": "board",
+  "files": {
+    "logic.mjs": "artifacts/personal-board/logic.mjs",
+    "project-boards.mjs": "artifacts/personal-board/project-boards.mjs",
+    "connectors.mjs": "artifacts/_shared/connectors.mjs",
+    "vault.mjs": "artifacts/_shared/vault.mjs",
+    "format.mjs": "artifacts/_shared/format.mjs",
+    "theme.css": "artifacts/_shared/theme.css",
+    "html.mjs": "artifacts/_shared/html.mjs",
+    "frame.mjs": "artifacts/_shared/frame.mjs"
+  },
+  "capabilities": {
+    "mcp": {
+      "servers": [
+        {
+          "server": "Linear",
+          "tools": [
+            "list_projects",
+            "get_project",
+            "list_milestones",
+            "list_issues",
+            "get_issue",
+            "get_status_updates",
+            "list_comments",
+            "list_issue_labels"
+          ]
+        },
+        {
+          "server": "github",
+          "tools": [
+            "get_file_contents",
+            "search_pull_requests",
+            "get_me"
+          ]
+        }
+      ]
+    }
+  }
+}
