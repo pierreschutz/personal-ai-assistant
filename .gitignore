@@ -1,0 +1,20 @@
+# Your notes: a git repo of its own, see docs/memory.md
+/vault/
+/vault
+
+# What the scripts keep on this computer: the runner's queue, time logs, a list of ticket titles
+/.local/
+
+# Settings that Claude Code writes, with the path of your folder in them
+/.claude/
+
+# Keys
+.env
+.env.*
+
+# Caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+.DS_Store

@@ -1,0 +1,15 @@
+{
+  "name": "personal-plugins",
+  "owner": {
+    "name": "personal-ai-assistant"
+  },
+  "description": "Bob's skills and hooks",
+  "plugins": [
+    {
+      "name": "personal-life-management",
+      "source": "./personal-life-management",
+      "description": "A personal assistant: notes in a vault, tickets in Linear, and handoffs between sessions",
+      "version": "0.1.0"
+    }
+  ]
+}

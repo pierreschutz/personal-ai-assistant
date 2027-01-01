@@ -1,0 +1,8 @@
+{
+  "name": "personal-life-management",
+  "version": "0.1.0",
+  "description": "A personal assistant: notes in a vault, tickets in Linear, and handoffs between sessions",
+  "author": {
+    "name": "personal-ai-assistant"
+  }
+}

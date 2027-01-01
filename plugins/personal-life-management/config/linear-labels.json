@@ -1,0 +1,38 @@
+{
+  "_doc": "Ticket labels, by group. The hook linear-save-issue.py reads `groups`: `required` says which tickets need a label of the group (all, build or life). `valid_labels` in linear-config.json must list every value here plus `flags` (a test checks it). The descriptions are for the labels' description field in Linear.",
+  "groups": {
+    "Track": {"required": "all", "values": ["build", "life"]},
+    "System": {"required": "build", "values": ["bob", "trip-app", "other"]},
+    "Area": {"required": "life", "select": "multi", "max": 2, "values": ["money", "taxes", "health", "career", "home", "travel", "people", "self", "memories", "admin"]},
+    "Kind": {"required": "build", "values": ["Feature", "Improvement", "Bug", "Chore"]},
+    "Where": {"required": "all", "values": ["cloud", "mac", "by-hand"]}
+  },
+  "flags": ["idea"],
+  "group_descriptions": {
+    "Track": "build changes a system. life is something to do in your life.",
+    "System": "Build tickets: the system the change lands in.",
+    "Area": "Life tickets (and builds that clearly serve one): the part of life the ticket is for. Up to two: a main area, plus a second only where you would look for it.",
+    "Kind": "Build tickets: Feature = new ability, Improvement = existing thing better, Bug = broken, Chore = config, cleanup, migration, docs, infra.",
+    "Where": "Where the ticket can be done. One per issue: cloud, mac or by-hand."
+  },
+  "descriptions": {
+    "bob": "The assistant itself: skills, hooks, the vault's setup.",
+    "trip-app": "The weekend trip app.",
+    "other": "Any system without its own label.",
+    "money": "Spending, investing, net worth, banking, cards.",
+    "taxes": "Returns, estimates, tax documents.",
+    "health": "Medical, fitness, nutrition. Mental health goes under self.",
+    "career": "Job, employer paperwork, pay.",
+    "home": "Repairs, furniture, appliances, utilities.",
+    "travel": "Trips, flights, bookings. A log of past trips goes under memories, with travel second.",
+    "people": "Events, invitations, gifts.",
+    "self": "Mental health, reflection, learning, hobbies.",
+    "memories": "Photos, travel logs, keepsakes.",
+    "admin": "IDs, licenses, accounts, passwords, subscriptions, insurance, devices, storage, backups.",
+    "Chore": "Config, cleanup, migration, docs, infra.",
+    "cloud": "Can be done in a cloud session, without the Mac.",
+    "mac": "Needs the Mac: local files, hooks, or a browser that is signed in there.",
+    "by-hand": "Alex does it, in an app or on a site.",
+    "idea": "Not scoped yet: an idea parked in Backlog. Scope it before it moves to Todo."
+  }
+}

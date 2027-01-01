@@ -1,0 +1,3 @@
+{"type":"system","subtype":"init","session_id":"s1","model":"claude-opus-5-5","tools":["Read","Edit"]}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Handoff Complete"}]},"session_id":"s1"}
+{"type":"result","subtype":"success","is_error":false,"num_turns":9,"result":"Handoff Complete","session_id":"s1","usage":{"input_tokens":12,"cache_creation_input_tokens":3000,"cache_read_input_tokens":215000,"output_tokens":900},"permission_denials":[{"tool_name":"Bash","tool_use_id":"tu1","tool_input":{"command":"git push"}}]}

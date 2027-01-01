@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Commit named vault files, then pull --rebase and push: the one route for vault commits.
+
+    vault-commit -m "docs: message" notes/journal/2026-12-05.md guides/x.md
+
+Paths are relative to the vault. Only they are committed. The vault is fixed to <repo>/vault: there is
+no option to point this at another repo. A message that starts with "-" goes as --message="-…".
+
+Prints vault_sync's JSON. Exit 0: pushed, nothing or offline. 1: conflict, stash-conflict or a git
+error, so stop and tell Alex (docs/memory.md → When a commit conflicts). 2: refused (a file
+with an SSN or card number, a path outside the vault, no paths).
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import vault_sync  # noqa: E402
+
+OK = {"pushed", "nothing", "offline"}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="vault-commit", description=__doc__.split("\n")[0])
+    ap.add_argument("-m", "--message", required=True)
+    ap.add_argument("paths", nargs="+", help="files you wrote, relative to the vault")
+    a = ap.parse_args(argv)
+    if not a.message.strip():
+        ap.error("the commit message is empty")
+    try:
+        res = vault_sync.commit(ROOT / "vault", a.message, a.paths)
+        code = 0 if res.get("status") in OK else 1
+    except vault_sync.Refused as e:
+        res, code = {"status": "refused", "detail": str(e)}, 2
+    except vault_sync.GitError as e:
+        res, code = {"status": "error", "detail": str(e)}, 1
+    print(json.dumps(res))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
